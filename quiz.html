@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="quiz.webmanifest"><link rel="apple-touch-icon" href="quiz-180.png"><link rel="icon" href="quiz-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quiz"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Quiz</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15026,6 +15026,17 @@ function go(tab){stopTimers();view={tab};renderTabs();refreshMeta();({hoy:render
 
 function fmtDate(){const s=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)}
 
+/* ---------- sin conexión ---------- */
+let OFFLINE_OK=false;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+  navigator.serviceWorker.register('quiz-sw.js',{scope:'./quiz.html'}).then(r=>{
+    const ready=()=>{OFFLINE_OK=true;const x=document.getElementById('offl');if(x)x.textContent=' · Lista para jugar sin conexión'};
+    if(r.active)return ready();
+    const w=r.installing||r.waiting;if(w)w.addEventListener('statechange',()=>{if(w.state==='activated')ready()});
+  }).catch(()=>{});
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+}
+
 /* ---------- inicio ---------- */
 function renderHome(){
   const reto=dailySet('reto');const d=day();const done=d.done.reto;
@@ -15054,7 +15065,7 @@ function renderHome(){
     <div class="grid">${CATS.map(catCard).join('')}</div>
   </section>
   <section class="card">
-    <div class="sh"><h2>Tus números</h2><span class="d">Guardados en este navegador</span></div>
+    <div class="sh"><h2>Tus números</h2><span class="d">Guardados en este navegador<span id="offl">${OFFLINE_OK?' · Lista para jugar sin conexión':''}</span></span></div>
     <div class="kv">
       <div><b>${st.streak}</b><span>días seguidos jugando</span></div>
       <div><b>${st.n}</b><span>preguntas respondidas de ${Q.length}</span></div>
