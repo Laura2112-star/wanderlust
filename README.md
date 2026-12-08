@@ -50,3 +50,7 @@ App personal de viajes de Laura: viajes, billetes, alojamientos, itinerarios, ex
 - Proyecto de Google Cloud: `wanderlust-511911` (propietaria laura.perezdelema@gmail.com).
 - Cliente OAuth web autorizado para `https://laura2112-star.github.io`.
 - Modo de prueba: solo entran las usuarias añadidas en Google Auth Platform → Público (ahora laura.perezdelema@gmail.com y perezdelemalaura@gmail.com).
+
+## USA (inglés americano)
+
+`usa.html` es una copia completa del artefacto de Claude "USA" y funciona sin conexión gracias a `usa-sw.js`. El progreso se guarda en cada dispositivo ("Traer progreso" / "Guardar copia" al pie de la página). La conversación, el traductor y la ayuda con IA siguen solo en el artefacto. Si cambias los iconos o el manifest, sube `CACHE` en `usa-sw.js`.
