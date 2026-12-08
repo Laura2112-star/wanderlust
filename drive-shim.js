@@ -18,6 +18,45 @@
   const listeners = { trips: [], weather: [] };
   let queue = Promise.resolve();
 
+  /* ---------- copia en el dispositivo (para ver la app sin conexión) ----------
+     IndexedDB "wanderlust-offline": "kv" = viajes, "files" = adjuntos de los viajes que no han terminado. Solo lectura sin conexión. */
+  let local = false, idbP = null;
+  const idb = () => idbP || (idbP = new Promise((res, rej) => {
+    const r = indexedDB.open("wanderlust-offline", 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore("kv"); r.result.createObjectStore("files"); };
+    r.onsuccess = () => res(r.result); r.onerror = () => { idbP = null; rej(r.error); };
+  }));
+  const idbDo = async (store, mode, fn) => { const d = await idb(); return new Promise((res, rej) => { const t = d.transaction(store, mode); const q = fn(t.objectStore(store)); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }); };
+  const off = {
+    get: (st, k) => idbDo(st, "readonly", o => o.get(k)), put: (st, k, v) => idbDo(st, "readwrite", o => o.put(v, k)),
+    del: (st, k) => idbDo(st, "readwrite", o => o.delete(k)), keys: st => idbDo(st, "readonly", o => o.getAllKeys()), clear: st => idbDo(st, "readwrite", o => o.clear())
+  };
+  /* settings (Gemini key, mail list) are left out on purpose */
+  const saveLocal = () => off.put("kv", "data", { at: Date.now(), trips: state.trips, weather: state.weather }).catch(e => console.warn("copia local", e));
+  const localCopy = () => off.get("kv", "data").catch(() => null);
+  const wantedFiles = () => {
+    const D = new Date(), today = `${D.getFullYear()}-${String(D.getMonth() + 1).padStart(2, "0")}-${String(D.getDate()).padStart(2, "0")}`, ids = new Set();
+    const walk = o => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") for (const k of Object.keys(o)){ if ((k === "asset" || k === "cover" || k === "doc") && typeof o[k] === "string" && /^[\w-]{20,}$/.test(o[k]) && !/^[0-9a-f]{32}$/.test(o[k])) ids.add(o[k]); else walk(o[k]); } };
+    Object.values(state.trips).forEach(t => { if (t && !t.past && (t.end || t.start || "9") >= today) walk(t); });
+    return ids;
+  };
+  let syncing = false;
+  async function syncFiles(){
+    if (syncing || local || !ready) return; syncing = true;
+    try {
+      const want = wantedFiles(), have = new Set(await off.keys("files"));
+      for (const id of have) if (!want.has(id)) await off.del("files", id);
+      for (const id of want){
+        if (have.has(id)) continue;
+        if (!tokenOk()) break;
+        let b; try { b = await api(`${API}/files/${id}?alt=media`).then(r => r.blob()); } catch(e){ if (e && e.status) continue; break; }
+        await off.put("files", id, { type: b.type, buf: await b.arrayBuffer() }); /* bytes, not Blob: safer on iPhone */
+      }
+    } catch(e){ console.warn("adjuntos sin conexión", e); }
+    finally { syncing = false; }
+  }
+  const savedBlob = async id => { const f = await off.get("files", id).catch(() => null); return f ? new Blob([f.buf], { type: f.type }) : null; };
+
   /* ---------- token ---------- */
   const saved = (() => { try { return JSON.parse(LS.get("wl.tok") || "null"); } catch(e){ return null; } })();
   if (saved && saved.exp > Date.now() + 60000){ token = saved.t; tokenExp = saved.exp; }
@@ -120,14 +159,17 @@
     const txt = await api(`${API}/files/${dataId}?alt=media`).then(r => r.text());
     let d = {}; try { d = JSON.parse(txt || "{}"); } catch(e){ d = {}; }
     state = { trips: d.trips || {}, weather: d.weather || {}, settings: d.settings || {} }; version = v;
+    saveLocal();
   }
   async function writeRemote(){
     const blob = new Blob([JSON.stringify({ app: "Wanderlust", saved: new Date().toISOString(), trips: state.trips, weather: state.weather, settings: state.settings || {} })], { type: "application/json" });
     const r = await api(`${UPLOAD}/files/${dataId}?uploadType=media&fields=id,version`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: blob }).then(j);
     version = r.version;
+    saveLocal();
   }
   /* Apply a change on top of the latest copy in Drive (another device may have saved in between). */
   function mutate(fn){
+    if (local) return Promise.reject(Object.assign(new Error("offline"), { code: "offline" }));
     const run = queue.then(async () => {
       const v = await remoteVersion();
       if (v !== version) await readRemote();
@@ -144,8 +186,8 @@
   const clone = o => JSON.parse(JSON.stringify(o));
   function emit(){ for (const name of Object.keys(listeners)) listeners[name].forEach(l => { try { l.cb(snap(name)); } catch(e){ console.error(e); } }); }
   async function poll(){
-    if (!ready || document.hidden || !tokenOk()) return;
-    try { const v = await remoteVersion(); if (v !== version){ await queue; await readRemote(); emit(); } } catch(e){}
+    if (local || !ready || document.hidden || !tokenOk()) return;
+    try { const v = await remoteVersion(); if (v !== version){ await queue; await readRemote(); emit(); } syncFiles(); } catch(e){}
   }
   setInterval(poll, 45000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
@@ -181,12 +223,42 @@
   async function fillImg(img){
     const id = img.dataset.dimg; if (!id || img.dataset.done) return; img.dataset.done = "1";
     try {
-      if (!imgCache[id]) imgCache[id] = api(`${API}/files/${id}?alt=media`).then(r => r.blob()).then(b => URL.createObjectURL(b));
+      if (!imgCache[id]) imgCache[id] = savedBlob(id).then(b => { if (b) return b; if (local) throw new Error("offline"); return api(`${API}/files/${id}?alt=media`).then(r => r.blob()); }).then(b => URL.createObjectURL(b));
       img.src = await imgCache[id];
     } catch(e){ img.style.display = "none"; }
   }
   new MutationObserver(() => document.querySelectorAll("img[data-dimg]:not([data-done])").forEach(fillImg))
     .observe(document.documentElement, { childList: true, subtree: true });
+
+  /* Without a connection the Drive links do not work: open the saved file inside the app. */
+  const loadPdf = () => window.pdfjsLib ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement("script"); s.src = "lib/pdf-3.11.174.js"; s.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = "lib/pdf-worker-3.11.174.js"; res(); }; s.onerror = rej; document.head.append(s); });
+  async function viewFile(id, title){
+    const b = await savedBlob(id);
+    if (!b){ note("Este documento no está guardado en el dispositivo"); return; }
+    const el = document.createElement("div"); el.className = "wlview"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", title);
+    el.innerHTML = `<div class="hd"><b></b><button class="wlbtn" type="button">Cerrar</button></div><div class="pg"><span class="spin"></span></div>`;
+    el.querySelector("b").textContent = title; const pg = el.querySelector(".pg");
+    const key = e => { if (e.key === "Escape") close(); }; const close = () => { el.remove(); document.removeEventListener("keydown", key); };
+    el.querySelector("button").onclick = close; document.addEventListener("keydown", key);
+    document.body.append(el); el.querySelector("button").focus();
+    try {
+      const head = new TextDecoder("latin1").decode(await b.slice(0, 1024).arrayBuffer());
+      if (head.includes("%PDF")){
+        await loadPdf(); const pdf = await pdfjsLib.getDocument({ data: await b.arrayBuffer(), isEvalSupported: false }).promise; pg.textContent = "";
+        for (let i = 1; i <= pdf.numPages && el.isConnected; i++){
+          const p = await pdf.getPage(i), w = Math.min(pg.clientWidth - 16, 900), v = p.getViewport({ scale: w * Math.min(window.devicePixelRatio || 1, 2) * 1.25 / p.getViewport({ scale: 1 }).width });
+          const c = document.createElement("canvas"); c.width = v.width; c.height = v.height; pg.append(c);
+          await p.render({ canvasContext: c.getContext("2d"), viewport: v }).promise;
+        }
+      } else if (/^image\/(?!svg)/.test(b.type)){ const u = URL.createObjectURL(b), im = new Image(); im.alt = title; im.onload = im.onerror = () => URL.revokeObjectURL(u); im.src = u; pg.textContent = ""; pg.append(im); }
+      else pg.textContent = "Este tipo de archivo solo se puede abrir con conexión.";
+    } catch(e){ console.error(e); pg.textContent = "No se ha podido abrir el documento."; }
+  }
+  document.addEventListener("click", e => {
+    if (!local && navigator.onLine) return;
+    const a = e.target.closest && e.target.closest('a[href^="https://drive.google.com/file/d/"]'); if (!a) return;
+    e.preventDefault(); viewFile(decodeURIComponent(a.href.split("/d/")[1].split("/")[0]), a.title || (a.querySelector("b") || a).textContent.trim() || "Documento");
+  }, true);
 
   function quotaWarn(){
     const msg = "Tu Google Drive está lleno. Libera espacio en one.google.com/storage para poder guardar en Wanderlust.";
@@ -212,6 +284,13 @@
   .wlmenu button,.wlmenu label{background:none;border:0;text-align:left;padding:10px 12px;border-radius:8px;font-size:14px;cursor:pointer}
   .wlmenu button:hover,.wlmenu label:hover{background:var(--soft)}
   .wlmenu small{color:var(--mute);padding:6px 12px 4px;font-size:11.5px}
+  .wloff{display:flex;gap:6px 12px;align-items:center;justify-content:center;flex-wrap:wrap;background:#fff4d6;color:#5a4200;font-size:12.5px;padding:6px 16px;text-align:center}
+  .wloff button{border:1px solid currentColor;background:none;color:inherit;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600}
+  .wlview{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:var(--surf);color:var(--ink);padding-top:env(safe-area-inset-top,0px)}
+  .wlview .hd{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}
+  .wlview .hd b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wlview .hd .wlbtn{padding:9px 16px;font-size:14px;flex:none}
+  .wlview .pg{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:8px 8px 40px;text-align:center}
+  .wlview canvas,.wlview img{display:block;width:100%;max-width:900px;height:auto;margin:0 auto 10px;background:#fff}
   .wlprog{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.35)}
   .wlprog .box{background:var(--surf);border-radius:14px;padding:22px 24px;min-width:260px;display:grid;gap:10px;text-align:center}
   .wlprog .bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}.wlprog .bar span{display:block;height:100%;background:var(--grad);width:0}
@@ -225,8 +304,11 @@
     gate.innerHTML = `<div class="box"><h2><span class="a">Wander</span><span class="b">lust</span></h2>
       <p>${msg || "Tus viajes se guardan en tu Google Drive. Entra con tu cuenta de Google para verlos."}</p>
       <button class="wlbtn" type="button" id="wlin">Entrar con Google</button>
+      <button class="wlbtn ghost" type="button" id="wloffb" hidden>Ver la copia guardada</button>
       <p style="font-size:12px" id="wlerr"></p></div>`;
     document.body.append(gate);
+    const ob = gate.querySelector("#wloffb"); ob.onclick = () => startLocal();
+    localCopy().then(c => { ob.hidden = !c; });
     gate.querySelector("#wlin").onclick = () => signIn().then(start).catch(e => {
       gate.querySelector("#wlerr").textContent = "No se ha podido entrar. Si se ha bloqueado la ventana de Google, permite las ventanas emergentes e inténtalo otra vez.";
     });
@@ -311,7 +393,8 @@
       menu.querySelector("input").onchange = ev => { const f = ev.target.files[0]; close(); if (f) importCopy(f); };
       menu.querySelector("[data-a=out]").onclick = () => {
         try { if (token && window.google) google.accounts.oauth2.revoke(token, () => {}); } catch(e){}
-        ["wl.tok", "wl.consented"].forEach(LS.del); location.reload();
+        ["wl.tok", "wl.consented"].forEach(LS.del); local = true; /* stops background saving */
+        Promise.race([Promise.all([off.clear("kv"), off.clear("files")]).catch(() => {}), new Promise(r => setTimeout(r, 2000))]).then(() => location.reload());
       };
     };
     document.addEventListener("click", close);
@@ -331,23 +414,46 @@
   /* ---------- start ---------- */
   let started = null, resolveReady;
   const readyP = new Promise(r => resolveReady = r);
+  /* Open the copy kept on this device: read only, no Google session needed. */
+  async function startLocal(){
+    if (ready) return true;
+    const c = await localCopy(); if (!c || ready) return ready;
+    local = true; state = { trips: c.trips || {}, weather: c.weather || {}, settings: {} }; ready = true;
+    if (gate){ gate.remove(); gate = null; }
+    const top = document.querySelector(".top"), d = new Date(c.at), bar = document.createElement("div"); bar.className = "wloff";
+    bar.innerHTML = `<span>Copia guardada el ${d.toLocaleDateString("es-ES", { day: "numeric", month: "long" })} a las ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · solo lectura</span><button type="button">Conectar</button>`;
+    bar.querySelector("button").onclick = () => { if (navigator.onLine) location.reload(); else note("Sigues sin conexión"); };
+    if (top) top.append(bar); else document.body.prepend(bar);
+    resolveReady(); emit(); return true;
+  }
   async function start(){
     if (started) return started;
     started = (async () => {
       if (gate){ gate.querySelector(".box").innerHTML = `<p><span class="spin"></span> Abriendo tu Drive…</p>`; }
       await ensureLayout(); await readRemote();
+      if (local) return;
       ready = true; if (gate){ gate.remove(); gate = null; }
       mountAccount(); resolveReady(); emit();
-    })().catch(e => { started = null; console.error(e); if (gate){ gate.remove(); gate = null; }
+      try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); } catch(_){}
+      setTimeout(syncFiles, 3000);
+    })().catch(async e => { started = null; console.error(e); if (local) return; if (!(e && e.status) && await startLocal()) return; if (gate){ gate.remove(); gate = null; }
       showGate(e && e.reason === "storageQuotaExceeded"
         ? "Tu Google Drive está lleno y no se puede guardar nada. Libera espacio en one.google.com/storage, o entra con otra cuenta de Google."
         : "No se ha podido abrir tu Drive. Vuelve a entrar con Google."); });
     return started;
   }
-  if (tokenOk()) start(); else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => showGate()); else showGate();
+  const boot = async () => {
+    if (!navigator.onLine && await startLocal()) return;
+    if (!tokenOk()) return showGate();
+    start();
+    /* connected to a wifi without internet: do not wait for ever */
+    setTimeout(() => { if (!ready && !gate) showGate("Tu Drive está tardando en responder."); }, 10000);
+  };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(e => console.warn("sw", e)));
   initClient().catch(() => {});
 
-  const user = { can: () => true };
+  const user = { can: () => !local };
   /* settings kept in the Drive data file (synced across devices), plus helpers for the add-on modules */
   window.__wlMenu = window.__wlMenu || [];
   window.__wlStore = {
