@@ -17,6 +17,9 @@ App personal de viajes de Laura: viajes, billetes, alojamientos, itinerarios, ex
 
 - `sw.js` y `lib/`: **modo sin conexión**. `sw.js` guarda la app en el dispositivo; `drive-shim.js` guarda en IndexedDB los viajes y los adjuntos de los viajes que no han terminado, cada vez que la app conecta con Drive. Sin red se abre esa copia, solo lectura, y los PDF se ven dentro de la app con pdf.js. Al cerrar sesión se borra. **Si cambias `drive-shim.js`, `ia.js` o `correo.js`, sube su `?v=` en `index.html` y en `sw.js`, y sube también `CACHE` en `sw.js`.** Si sustituyes `index.html` por el del artefacto, mantén Leaflet en `lib/leaflet-1.9.4.js`.
 
+- `mezcla.js`: **traer los datos de la versión de Claude**. En Claude, botón "⤓ Copia offline" (el archivo lleva los viajes, "Por descubrir" y los documentos recientes); aquí, **Cuenta → Importar copia** con ese archivo. Mezcla, no sustituye: manda Claude, se conservan las reservas del correo, y antes guarda una copia `wanderlust-antes-de-importar-*.json` en Drive. Es la forma recomendada; los pasos manuales de abajo sustituyen viajes enteros.
+- Los parches `SEED_PATCHES` / `SEED_TRIPS` de `index.html` solo se aplican en Claude (`!OUT`).
+
 ## Funciones que fuera de Claude se resuelven de otra forma
 
 - `ia.js`: asistente con IA usando **Gemini** (Google AI Studio) con la clave de Laura, guardada en su Drive (`settings.geminiKey` dentro de `wanderlust-datos.json`, nunca en GitHub). Ofrece la misma interfaz que la IA de Claude, así funcionan igual el chat (también con fotos), el buscador de restaurantes (con búsqueda de Google), "Pedir más tips" y "Proponer itinerario". Se configura en **Cuenta → Asistente con IA**.

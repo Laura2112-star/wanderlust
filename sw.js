@@ -1,9 +1,9 @@
 // Wanderlust sin conexión: guarda la app en el dispositivo. Los viajes y los PDF los guarda drive-shim.js.
 // Solo se ocupa de la app (./ e index.html) y sus ficheros; las demás páginas de este repositorio no pasan por aquí.
-const CACHE = 'wl-app-v1';
-const CORE = ['./', 'drive-shim.js?v=5', 'ia.js?v=2', 'correo.js?v=2', 'lib/leaflet-1.9.4.js', 'lib/pdf-3.11.174.js', 'lib/pdf-worker-3.11.174.js', 'manifest.webmanifest', 'icon-192.png?v=4'];
+const CACHE = 'wl-app-v2';
+const CORE = ['./', 'drive-shim.js?v=6', 'ia.js?v=2', 'correo.js?v=3', 'mezcla.js?v=1', 'lib/leaflet-1.9.4.js', 'lib/pdf-3.11.174.js', 'lib/pdf-worker-3.11.174.js', 'manifest.webmanifest', 'icon-192.png?v=4'];
 const ROOT = new URL('./', self.location).href;
-const FILES = /^(drive-shim\.js|ia\.js|correo\.js|lib\/.+|manifest\.webmanifest|icon-\d+\.png)$/;
+const FILES = /^(drive-shim\.js|ia\.js|correo\.js|mezcla\.js|lib\/.+|manifest\.webmanifest|icon-\d+\.png)$/;
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const FONTCSS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@300;350;400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap';
 const after = (ms, v) => new Promise(ok => setTimeout(() => ok(v), ms));

@@ -14,8 +14,8 @@
 
   let token = null, tokenExp = 0, tokenClient = null, pendingAuth = [];
   let folderId = LS.get("wl.folder"), filesFolderId = LS.get("wl.files"), dataId = LS.get("wl.data");
-  let state = { trips: {}, weather: {}, settings: {} }, version = null, ready = false;
-  const listeners = { trips: [], weather: [] };
+  let state = { trips: {}, weather: {}, togo: {}, settings: {} }, version = null, ready = false;
+  const listeners = { trips: [], weather: [], togo: [] };
   let queue = Promise.resolve();
 
   /* ---------- copia en el dispositivo (para ver la app sin conexión) ----------
@@ -32,7 +32,7 @@
     del: (st, k) => idbDo(st, "readwrite", o => o.delete(k)), keys: st => idbDo(st, "readonly", o => o.getAllKeys()), clear: st => idbDo(st, "readwrite", o => o.clear())
   };
   /* settings (Gemini key, mail list) are left out on purpose */
-  const saveLocal = () => off.put("kv", "data", { at: Date.now(), trips: state.trips, weather: state.weather }).catch(e => console.warn("copia local", e));
+  const saveLocal = () => off.put("kv", "data", { at: Date.now(), trips: state.trips, weather: state.weather, togo: state.togo }).catch(e => console.warn("copia local", e));
   const localCopy = () => off.get("kv", "data").catch(() => null);
   const wantedFiles = () => {
     const D = new Date(), today = `${D.getFullYear()}-${String(D.getMonth() + 1).padStart(2, "0")}-${String(D.getDate()).padStart(2, "0")}`, ids = new Set();
@@ -158,11 +158,11 @@
     const v = await remoteVersion();
     const txt = await api(`${API}/files/${dataId}?alt=media`).then(r => r.text());
     let d = {}; try { d = JSON.parse(txt || "{}"); } catch(e){ d = {}; }
-    state = { trips: d.trips || {}, weather: d.weather || {}, settings: d.settings || {} }; version = v;
+    state = { trips: d.trips || {}, weather: d.weather || {}, togo: d.togo || {}, settings: d.settings || {} }; version = v;
     saveLocal();
   }
   async function writeRemote(){
-    const blob = new Blob([JSON.stringify({ app: "Wanderlust", saved: new Date().toISOString(), trips: state.trips, weather: state.weather, settings: state.settings || {} })], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "Wanderlust", saved: new Date().toISOString(), trips: state.trips, weather: state.weather, togo: state.togo || {}, settings: state.settings || {} })], { type: "application/json" });
     const r = await api(`${UPLOAD}/files/${dataId}?uploadType=media&fields=id,version`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: blob }).then(j);
     version = r.version;
     saveLocal();
@@ -336,13 +336,39 @@
 
   /* Export: a copy of the data file (attachments stay in Drive). */
   function exportCopy(){
-    const blob = new Blob([JSON.stringify({ app: "Wanderlust", exported: new Date().toISOString(), trips: state.trips }, null, 1)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "Wanderlust", exported: new Date().toISOString(), trips: state.trips, togo: state.togo }, null, 1)], { type: "application/json" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `wanderlust-copia-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
   /* Import: a copy made by Claude or by "Exportar". Attachments embedded as base64 are uploaded to Drive and relinked. */
+  /* Import the file from "⤓ Copia offline" in the Claude version: merge, do not replace (mezcla.js). */
+  async function importClaude(d){
+    const n = Object.keys(d.trips).length, pr = progress(`Trayendo ${n} viajes de Claude`);
+    try {
+      await queue; await readRemote();
+      const D = new Date().toISOString().slice(0, 16).replace(/[T:]/g, "-");
+      pr.set(0, 1, "Guardando una copia de seguridad en tu Drive…");
+      await multipart({ name: `wanderlust-antes-de-importar-${D}.json`, parents: [folderId] }, new Blob([JSON.stringify({ app: "Wanderlust", trips: state.trips, weather: state.weather, togo: state.togo })], { type: "application/json" }), "POST");
+      const need = Object.entries(window.__wlMerge.merge(d, state).need).filter(([id]) => d.files && d.files[id]), up = {};
+      for (let i = 0; i < need.length; i++){
+        const [id, title] = need[i], f = d.files[id]; pr.set(i, need.length, `Subiendo documentos a tu Drive (${i + 1} de ${need.length})`);
+        const ext = { "application/pdf": ".pdf", "image/png": ".png", "image/jpeg": ".jpg", "image/webp": ".webp" }[f.type] || "";
+        const name = String(title).replace(/[\\/:*?"<>|]+/g, " ").trim().slice(0, 80);
+        up[id] = (await multipart({ name: name.toLowerCase().endsWith(ext) ? name : name + ext, parents: [filesFolderId] }, new Blob([Uint8Array.from(atob(f.b64), c => c.charCodeAt(0))], { type: f.type }), "POST")).id;
+      }
+      pr.set(1, 1, "Guardando viajes…");
+      let missing = 0;
+      await mutate(s => { const m = window.__wlMerge.merge(d, s, up); s.trips = m.trips; s.togo = m.togo; s.settings = s.settings || {}; s.settings.wlSync = m.wlSync; s.settings.togoSeeds = ["togo-v1", "togo-v2", "togo-v3", "togo-v4"]; missing = Object.keys(m.need).length; });
+      note(`${n} viajes al día${need.length ? `, ${need.length} documentos nuevos` : ""}`);
+      if (missing) console.warn("documentos no incluidos en el archivo:", missing);
+      setTimeout(syncFiles, 1000);
+    } catch(e){ console.error(e); note("No se ha podido terminar la importación. Inténtalo de nuevo."); }
+    finally { pr.done(); }
+  }
   async function importCopy(file){
-    let d; try { d = JSON.parse(await file.text()); } catch(e){ note("Ese archivo no es una copia de Wanderlust"); return; }
+    const txt = await file.text(), fromClaude = window.__wlMerge && window.__wlMerge.parse(txt);
+    if (fromClaude) return importClaude(fromClaude);
+    let d; try { d = JSON.parse(txt); } catch(e){ note("Ese archivo no es una copia de Wanderlust"); return; }
     const trips = d.trips || {}; const files = d.files || {}; const patch = d.patch || {};
     const n = Object.keys(trips).length, np = Object.keys(patch).length;
     if (!n && !np){ note("La copia no tiene viajes"); return; }
@@ -382,7 +408,7 @@
       menu.innerHTML = `<small>Guardado en tu Google Drive, carpeta Wanderlust</small>
         <button type="button" data-a="drive">Abrir la carpeta en Drive</button>
         <button type="button" data-a="export">Descargar copia de seguridad</button>
-        <label>Importar copia…<input type="file" accept="application/json,.json" hidden></label>
+        <label>Importar copia…<input type="file" accept="application/json,.json,text/html,.html" hidden></label>
         ${(window.__wlMenu || []).map((m, i) => `<button type="button" data-x="${i}">${m[0]}</button>`).join("")}
         <button type="button" data-a="out">Cerrar sesión</button>`;
       document.body.append(menu);
@@ -405,7 +431,7 @@
     const c = document.createElement("section"); c.className = "card wlempty";
     c.innerHTML = `<div class="sh"><h2>Tu Drive todavía no tiene viajes</h2></div>
       <p class="muted" style="margin:0 0 12px">Si tienes una copia de Wanderlust (un archivo .json), impórtala y aparecerán todos tus viajes con sus documentos.</p>
-      <label class="wlbtn" style="cursor:pointer">Importar copia<input type="file" accept="application/json,.json" hidden></label>`;
+      <label class="wlbtn" style="cursor:pointer">Importar copia<input type="file" accept="application/json,.json,text/html,.html" hidden></label>`;
     c.querySelector("input").onchange = ev => { const f = ev.target.files[0]; if (f) importCopy(f); };
     main.prepend(c);
   }
@@ -418,7 +444,7 @@
   async function startLocal(){
     if (ready) return true;
     const c = await localCopy(); if (!c || ready) return ready;
-    local = true; state = { trips: c.trips || {}, weather: c.weather || {}, settings: {} }; ready = true;
+    local = true; state = { trips: c.trips || {}, weather: c.weather || {}, togo: c.togo || {}, settings: {} }; ready = true;
     if (gate){ gate.remove(); gate = null; }
     const top = document.querySelector(".top"), d = new Date(c.at), bar = document.createElement("div"); bar.className = "wloff";
     bar.innerHTML = `<span>Copia guardada el ${d.toLocaleDateString("es-ES", { day: "numeric", month: "long" })} a las ${d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" })} · solo lectura</span><button type="button">Conectar</button>`;
@@ -464,6 +490,14 @@
     updateTrip: (id, fn) => mutate(s => { if (s.trips[id]) fn(s.trips[id]); }),
     note: m => note(m), progress: m => progress(m), clientId: CLIENT_ID, hint: HINT,
     uploadBlob: async (blob, name) => (await multipart({ name: name || "archivo", parents: [filesFolderId] }, blob, "POST")).id
+  };
+  /* "To go" list: the places that come with the page are added once, in a single save (so deleted ones do not come back) */
+  window.__wlSeedTogo = async lists => {
+    const done = () => (state.settings && state.settings.togoSeeds) || [];
+    if (Object.keys(lists).every(k => done().includes(k))) return;
+    await mutate(s => { s.togo = s.togo || {}; s.settings = s.settings || {}; const d = done();
+      for (const k of Object.keys(lists)) if (!d.includes(k)) for (const p of lists[k]) if (!s.togo[p.id]) s.togo[p.id] = clone(p);
+      s.settings.togoSeeds = [...new Set([...d, ...Object.keys(lists)])]; });
   };
   window.claude = {
     use(name){

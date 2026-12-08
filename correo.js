@@ -57,7 +57,7 @@
     const { text, img } = bodyOf(msg.payload);
     if (ai){
       const prompt = `Extrae los datos de este correo de una reserva de viaje (puede ser un reenvío). Hoy es ${new Date().toISOString().slice(0,10)}.
-Responde solo con JSON: {"reserva":true|false,"tipo":"alojamiento|vuelo|coche|tren|barco|excursion|otro","accion":"nueva|cambio|cancelacion|recordatorio","titulo":"nombre del hotel o 'Origen (IATA) → Destino (IATA)' o modelo del coche o nombre de la actividad","ciudad":"","pais":"","inicio":"AAAA-MM-DD","fin":"AAAA-MM-DD","salida":"AAAA-MM-DDTHH:MM hora local de salida","llegada":"AAAA-MM-DDTHH:MM hora local de llegada","zonaSalida":"zona horaria IANA de salida","zonaLlegada":"zona IANA de llegada","aerolinea":"","vuelo":"","terminal":"terminal de salida si aparece","equipaje":"equipaje incluido en pocas palabras","referencia":"número de reserva o localizador","pin":"","precio":"importe total con moneda","cancelacionGratisHasta":"AAAA-MM-DDTHH:MM o vacío","url":"enlace para gestionar la reserva","valoracion":"nota de los huéspedes si aparece, p. ej. 9,0","opiniones":"número de opiniones si aparece","viajeros":"","resumen":"una frase en español con lo importante"}
+Responde solo con JSON: {"reserva":true|false,"tipo":"alojamiento|vuelo|coche|parking|tren|barco|excursion|otro","accion":"nueva|cambio|cancelacion|recordatorio","titulo":"nombre del hotel o 'Origen (IATA) → Destino (IATA)' o modelo del coche o nombre de la actividad","ciudad":"","pais":"","inicio":"AAAA-MM-DD","fin":"AAAA-MM-DD","salida":"AAAA-MM-DDTHH:MM hora local de salida","llegada":"AAAA-MM-DDTHH:MM hora local de llegada","zonaSalida":"zona horaria IANA de salida","zonaLlegada":"zona IANA de llegada","aerolinea":"","vuelo":"","terminal":"terminal de salida si aparece","equipaje":"equipaje incluido en pocas palabras","referencia":"número de reserva o localizador","pin":"","precio":"importe total con moneda","cancelacionGratisHasta":"AAAA-MM-DDTHH:MM o vacío","url":"enlace para gestionar la reserva","valoracion":"nota de los huéspedes si aparece, p. ej. 9,0","opiniones":"número de opiniones si aparece","viajeros":"","telefono":"teléfono del proveedor al que hay que llamar (parking, coche), con prefijo","direccion":"dirección o punto de entrega y recogida (parking, coche)","proveedor":"empresa que presta el servicio (el parking, no la web donde se reservó)","resumen":"una frase en español con lo importante"}
 Usa "" si un dato no aparece. "reserva" es false si el correo no trata de una reserva concreta (publicidad, encuestas...).
 Asunto: ${subject}
 De: ${from}
@@ -88,13 +88,19 @@ ${text}`;
     return hit.length ? hit[0][0] : null;
   }
   function itemFrom(e){
-    const kind = e.tipo === "vuelo" ? "vuelo" : e.tipo === "coche" ? "coche" : e.tipo === "tren" ? "tren" : e.tipo === "barco" ? "barco" : null;
+    const kind = e.tipo === "vuelo" ? "vuelo" : e.tipo === "coche" ? "coche" : e.tipo === "parking" ? "parking" : e.tipo === "tren" ? "tren" : e.tipo === "barco" ? "barco" : null;
     const field = e.tipo === "alojamiento" ? "stays" : kind ? "tickets" : "excursions";
     const x = { id: uid(), title: e.titulo || e.subject || "Reserva", status: "ok", src: "correo" };
     if (field === "stays"){
       if (e.inicio && e.fin){ const n = nights(e.inicio, e.fin); x.when = `${fmtD(e.inicio)} → ${fmtD(e.fin)} · ${n} ${n === 1 ? "noche" : "noches"}`; }
       x.detail = [e.ciudad, e.viajeros].filter(Boolean).join(". ");
       if (e.img) x.img = e.img; if (e.valoracion) x.rating = String(e.valoracion); if (e.opiniones) x.reviews = String(e.opiniones);
+    } else if (kind === "parking"){ /* no dep/arr, so it is not treated as a flight */
+      const w = s => { const D = new Date(s.length > 10 ? s : s + "T00:00"); return `${DOW[D.getDay()]} ${D.getDate()} ${MONTHS[D.getMonth()]}${s.length > 10 ? " · " + s.slice(11, 16) : ""}`; };
+      x.kind = kind; x.when = [e.salida || e.inicio, e.llegada || e.fin].filter(Boolean).map(w).join(" → ");
+      if (e.telefono){ x.phone = e.telefono; x.callNote = "Teléfono del parking"; } if (e.direccion) x.where = e.direccion;
+      if (e.proveedor){ x.provider = e.proveedor; if (!x.title.includes(e.proveedor)) x.title = e.proveedor + " · " + x.title; }
+      x.detail = e.resumen || "";
     } else if (kind){
       x.kind = kind;
       if (e.salida){ x.dep = e.salida; x.depTz = e.zonaSalida || "Europe/Madrid"; }
