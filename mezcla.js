@@ -10,14 +10,19 @@
   const idArray = a => Array.isArray(a) && a.length > 0 && a.every(x => isObj(x) && typeof x.id === "string");
   const noDocf = v => Array.isArray(v) ? v.filter(x => !(isObj(x) && x.id === "__docf")) : v;
 
+  /* a booking that came by email here and was also added in Claude: same booking number */
+  const refs = x => String(x.ref || "").replace(/PIN\s*\w+/gi, "").toUpperCase().split(/[^A-Z0-9]+/).filter(r => r.length >= 6 && /\d/.test(r) || /^[A-Z0-9]{6}$/.test(r));
+  const twin = (a, x) => x.src === "correo" && a.find(y => isObj(y) && refs(x).some(r => refs(y).includes(r)));
   function itemIds(o, out){ if (Array.isArray(o)){ if (idArray(o)) o.forEach(x => out.add(x.id)); o.forEach(x => itemIds(x, out)); } else if (isObj(o)) Object.values(o).forEach(x => itemIds(x, out)); return out; }
   function mergeVal(a, p, known){
     if (a === undefined) return clone(noDocf(p));
     if (p === undefined) return clone(a);
     if (Array.isArray(a) && Array.isArray(p) && (idArray(a) || idArray(p))){
       const pm = new Map(p.filter(isObj).map(x => [x.id, x])), am = new Set(a.filter(isObj).map(x => x.id));
-      return a.map(x => isObj(x) && pm.has(x.id) ? mergeObj(x, pm.get(x.id), known) : clone(x))
-        .concat(p.filter(x => isObj(x) && !am.has(x.id) && x.id !== "__docf" && !known.has(x.id)).map(clone));
+      const own = p.filter(x => isObj(x) && !am.has(x.id) && x.id !== "__docf" && !known.has(x.id)), gone = own.filter(x => twin(a, x));
+      const out = a.map(x => isObj(x) && pm.has(x.id) ? mergeObj(x, pm.get(x.id), known) : clone(x));
+      for (const x of gone){ known.add(x.id); known.add("h-" + x.id); if (x.status === "cancel") out.find(y => y.id === twin(a, x).id).status = "cancel"; }
+      return out.concat(own.filter(x => !gone.includes(x)).map(clone));
     }
     if (isObj(a) && isObj(p)) return mergeObj(a, p, known);
     return empty(a) && !empty(p) ? clone(p) : clone(a);
@@ -32,6 +37,8 @@
     }
     return out;
   }
+  /* bookings first, so the map point of a repeated one goes too */
+  const mergeTrip = (a, p, known) => { const k = new Set(known); for (const f of ["stays", "tickets", "excursions"]) if (a[f] && p[f]) mergeVal(a[f], p[f], k); return mergeObj(a, p, k); };
   /* Claude's file id → Drive id, learnt from the same element on both sides */
   function pair(a, p, map){
     if (Array.isArray(a) && Array.isArray(p)){ const pm = new Map(p.filter(isObj).map(x => [x.id, x])); a.forEach(x => isObj(x) && x.id && pm.has(x.id) && pair(x, pm.get(x.id), map)); return; }
@@ -63,7 +70,7 @@
     Object.assign(map, uploaded || {});
     for (const id of new Set([...Object.keys(A), ...Object.keys(P)])){
       if (!A[id]){ if (knownTrips.has(id)) removed++; else trips[id] = P[id]; continue; }
-      trips[id] = toApp(P[id] ? mergeObj(A[id], P[id], known) : A[id], map, need);
+      trips[id] = toApp(P[id] ? mergeTrip(A[id], P[id], known) : A[id], map, need);
     }
     const togo = clone(art.togo || {}); for (const [id, x] of Object.entries(state.togo || {})) if (!togo[id] && x && x.src === "laura") togo[id] = x;
     return { trips, togo, need, removed, wlSync: { at: new Date().toISOString(), trips: Object.keys(A), items: [...itemIds(A, new Set())] } };

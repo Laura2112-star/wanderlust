@@ -1,7 +1,7 @@
 // Wanderlust sin conexión: guarda la app en el dispositivo. Los viajes y los PDF los guarda drive-shim.js.
 // Solo se ocupa de la app (./ e index.html) y sus ficheros; las demás páginas de este repositorio no pasan por aquí.
-const CACHE = 'wl-app-v3';
-const CORE = ['./', 'drive-shim.js?v=6', 'ia.js?v=2', 'correo.js?v=3', 'mezcla.js?v=1', 'lib/leaflet-1.9.4.js', 'lib/pdf-3.11.174.js', 'lib/pdf-worker-3.11.174.js', 'manifest.webmanifest', 'icon-192.png?v=4'];
+const CACHE = 'wl-app-v4';
+const CORE = ['./', 'drive-shim.js?v=6', 'ia.js?v=2', 'correo.js?v=3', 'mezcla.js?v=2', 'lib/leaflet-1.9.4.js', 'lib/pdf-3.11.174.js', 'lib/pdf-worker-3.11.174.js', 'manifest.webmanifest', 'icon-192.png?v=4'];
 const ROOT = new URL('./', self.location).href;
 const FILES = /^(drive-shim\.js|ia\.js|correo\.js|mezcla\.js|lib\/.+|manifest\.webmanifest|icon-\d+\.png)$/;
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
