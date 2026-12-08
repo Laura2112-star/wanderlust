@@ -54,3 +54,7 @@ App personal de viajes de Laura: viajes, billetes, alojamientos, itinerarios, ex
 ## USA (inglés americano)
 
 `usa.html` es una copia completa del artefacto de Claude "USA" y funciona sin conexión gracias a `usa-sw.js`. El progreso se guarda en cada dispositivo ("Traer progreso" / "Guardar copia" al pie de la página). La conversación, el traductor y la ayuda con IA siguen solo en el artefacto. Si cambias los iconos o el manifest, sube `CACHE` en `usa-sw.js`.
+
+## Italiano sin conexión
+
+`italiano-app.html` es una copia completa del artefacto "Italiano in Viaggio" y funciona sin conexión gracias a `italiano-app-sw.js`. Igual que USA: progreso en cada dispositivo, y Pregúntame y el traductor solo en el artefacto. `it.html`, `italia.html` e `italiano.html` siguen siendo accesos directos a Claude.
