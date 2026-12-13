@@ -3,7 +3,7 @@
 const CACHE = 'wl-app-v5';
 const CORE = ['./', 'drive-shim.js?v=6', 'ia.js?v=2', 'correo.js?v=3', 'mezcla.js?v=2', 'lib/leaflet-1.9.4.js', 'lib/pdf-3.11.174.js', 'lib/pdf-worker-3.11.174.js', 'manifest.webmanifest', 'icon-192.png?v=4', 'portadas/blue-ridge-parkway-agosto.jpg', 'portadas/eclipse-malaga.jpg', 'portadas/bonito-abismo-anhumas.jpg', 'portadas/la-paz-tiburon-ballena.jpg', 'portadas/napoles-amalfi.jpg'];
 const ROOT = new URL('./', self.location).href;
-const FILES = /^(drive-shim\.js|ia\.js|correo\.js|mezcla\.js|lib\/.+|manifest\.webmanifest|icon-\d+\.png|portadas\/[\w-]+\.jpg)$/;
+const FILES = /^(drive-shim\.js|ia\.js|correo\.js|mezcla\.js|lib\/.+|manifest\.webmanifest|icon-\d+\.png|portadas\/[\w-]+\.jpg|tg\/[\w-]+\.jpg)$/;
 const FONTS = /^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 const FONTCSS = 'https://fonts.googleapis.com/css2?family=Figtree:wght@300;350;400;500;600;700&family=Fraunces:opsz,wght@9..144,400;9..144,500&display=swap';
 const after = (ms, v) => new Promise(ok => setTimeout(() => ok(v), ms));
