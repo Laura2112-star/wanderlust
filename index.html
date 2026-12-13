@@ -561,7 +561,7 @@ button.pill{border:0;cursor:pointer}
 <script src="drive-shim.js?v=6"></script>
 <script src="ia.js?v=2"></script>
 <script src="mezcla.js?v=2"></script>
-<script src="correo.js?v=3"></script>
+<script src="correo.js?v=4"></script>
 <script src="lib/leaflet-1.9.4.js"></script>
 <script>
 (() => {
@@ -1252,16 +1252,31 @@ function renderTop(){
   const next = up[0];
   $("#meta").innerHTML = next ? `<div>Próximo viaje<b>${esc(next.name)}</b></div><div>Faltan<b>${Math.max(0,daysTo(next.start))} días</b></div>` : "";
   const tabs = view === "home"
-    ? [["proximos","Próximos",up.length],["pasados","Pasados",list.length-up.length],["todos","Todos",list.length],["togo","Por descubrir",Object.values(togo).filter(p => !p.visited).length]]
+    ? [["proximos","Próximos",up.length],["pasados","Pasados",list.length-up.length],["todos","Todos",list.length],["togo","Por descubrir",Object.values(togo).filter(p => !p.visited).length],["avisos","Avisos",avisoCount()]]
     : [];
   $("#tabs").innerHTML = tabs.map(([k,l,n]) => `<button class="tab" role="tab" aria-selected="${filter===k}" data-f="${k}">${l}<span class="cnt">${n}</span></button>`).join("");
   $("#tabs").hidden = !tabs.length;
 }
 
 /* ---------- home ---------- */
+/* avisos: solo en su pestaña, nunca al abrir la app */
+const mailInboxN = () => { try { const st = window.__wlStore; return st && st.get ? (st.get("mailInbox") || []).length : 0; } catch(e){ return 0; } };
+const avisoCount = () => { const up = sorted().filter(t => status(t) !== "pasado");
+  return up.reduce((a,t) => a + allAlerts(t).filter(x => x.level === "crit").length, 0) + mailInboxN(); };
+function renderAvisos(){
+  const up = sorted().filter(t => status(t) !== "pasado");
+  const crit = up.flatMap(t => allAlerts(t).filter(a => a.level === "crit").map(a => ({t, a})));
+  const cx = up.flatMap(cxItems).filter(({x}) => !x.cancelKeep && cxLeft(x.cancelBy) > 0).sort((a,b) => cxDate(a.x.cancelBy) - cxDate(b.x.cancelBy));
+  let h = `<section class="card" id="cxlist"><div class="sh"><h2>Plazos de cancelación gratis</h2><span class="d">Te mando un email ${CX_DAYS} días y 1 día antes de cada uno</span></div>
+    ${cx.length ? cx.map(({t, f, x}) => { const soon = cxLeft(x.cancelBy) <= CX_DAYS; return `<div class="cxrow ${soon ? "soon" : ""}"><span class="cxd"><b>${cxDate(x.cancelBy).getDate()} ${MONTHS[cxDate(x.cancelBy).getMonth()]}</b>${cxDate(x.cancelBy).getFullYear()}</span><span style="min-width:0"><b style="font-weight:550">${esc(x.title)}</b><br><span class="muted" style="font-size:12.5px">${esc(t.name)} · ${soon ? cxLeftTxt(x.cancelBy) : "hasta las " + esc(cxFmt(x.cancelBy).split("· ")[1] || "")}</span></span>${canWrite ? `<button class="iconbtn" data-cxkeep="${esc(f + ":" + x.id)}" data-cxtrip="${esc(t.id)}">La mantengo</button>` : ""}<button class="iconbtn" data-open="${esc(t.id)}">Abrir</button></div>`; }).join("") : `<div class="muted">No tienes plazos de cancelación abiertos.</div>`}</section>`;
+  h += `<section class="card" id="alerts"><div class="sh"><h2>Avisos de tus viajes</h2><span class="d">Detectados al cruzar tus reservas</span></div>${crit.length ? `<div class="stack">${crit.map(({t,a}) => `<div class="alert crit"><span class="ic">!</span><div><b>${esc(t.name)}.</b> ${esc(a.text)} ${canWrite && a.auto ? `<button class="iconbtn" data-cxkeep="${esc(a.auto)}" data-cxtrip="${esc(t.id)}">La mantengo</button> ` : ""}<button class="iconbtn" data-open="${esc(t.id)}">Abrir ficha</button></div></div>`).join("")}</div>` : `<div class="muted">Nada que revisar en tus próximos viajes.</div>`}</section>`;
+  h += `<div id="wlmailslot"></div>`;
+  return h;
+}
 function renderHome(){
   if (filter === "togo"){ $("#main").innerHTML = renderTogo(); initTogoMap(); return; }
   if (tgmap){ tgmap.remove(); tgmap = null; }
+  if (filter === "avisos"){ $("#main").innerHTML = renderAvisos(); return; }
   const list = sorted();
   let shown = list.filter(t => filter === "todos" ? true : filter === "pasados" ? status(t) === "pasado" : status(t) !== "pasado");
   if (filter !== "proximos") shown = shown.slice().sort((a,b) => (status(a)==="pasado") - (status(b)==="pasado") || (status(a)==="pasado" ? b.start.localeCompare(a.start) : a.start.localeCompare(b.start)));
@@ -1273,7 +1288,6 @@ function renderHome(){
     <h1>${next ? `${esc(next.name)}, ${countdown(next).toLowerCase()}` : "Tus viajes"}</h1>
     <p>${up.length} viajes programados. Billetes, alojamientos, itinerario, excursiones y documentos de cada uno, en su ficha.</p></div>
     <div class="hpills">${next ? `<button class="hpill" data-open="${esc(next.id)}"><i></i>Abrir ${esc(next.name)}</button>` : ""}
-    ${alerts ? `<button class="hpill c" data-jump="alerts"><i></i>${alerts} avisos importantes</button>` : ""}
     ${todos ? `<span class="hpill s"><i></i>${todos} tareas pendientes</span>` : ""}</div></section>`;
   if (!loaded){ h += `<div class="loading"><span class="spin"></span>Cargando tus viajes…</div>`; }
   else if (!db){ h += `<div class="card empty">Esta vista no puede leer la base de datos de viajes. Abre la app desde claude.ai con tu cuenta para ver tus viajes.</div>`; }
@@ -1286,11 +1300,6 @@ function renderHome(){
     }).join("") + (canWrite ? `<button class="newcard" id="newtrip" type="button"><b>+</b>Nuevo viaje<span class="muted" style="font-size:12.5px">Nombre, fechas y foto de portada</span></button>` : "") + `</section>`;
     if (!shown.length && !canWrite) h += `<div class="card empty">No hay viajes en esta lista.</div>`;
     if (adding === "trip") h += newTripForm();
-    const crit = up.flatMap(t => allAlerts(t).filter(a => a.level === "crit").map(a => ({t, a})));
-    if (crit.length && filter === "proximos") h += `<section class="card" id="alerts"><div class="sh"><h2>Revisa esto primero</h2><span class="d">Avisos detectados al cruzar tus reservas</span></div><div class="stack">${crit.map(({t,a}) => `<div class="alert crit"><span class="ic">!</span><div><b>${esc(t.name)}.</b> ${esc(a.text)} <button class="iconbtn" data-open="${esc(t.id)}">Abrir ficha</button></div></div>`).join("")}</div></section>`;
-    const cx = up.flatMap(cxItems).filter(({x}) => !x.cancelKeep && cxLeft(x.cancelBy) > 0).sort((a,b) => cxDate(a.x.cancelBy) - cxDate(b.x.cancelBy));
-    if (cx.length && filter === "proximos") h += `<section class="card" id="cxlist"><div class="sh"><h2>Plazos de cancelación gratis</h2><span class="d">Te aviso arriba ${CX_DAYS} días antes de cada uno</span></div>
-      ${cx.map(({t, x}) => { const soon = cxLeft(x.cancelBy) <= CX_DAYS; return `<div class="cxrow ${soon ? "soon" : ""}"><span class="cxd"><b>${cxDate(x.cancelBy).getDate()} ${MONTHS[cxDate(x.cancelBy).getMonth()]}</b>${cxDate(x.cancelBy).getFullYear()}</span><span style="min-width:0"><b style="font-weight:550">${esc(x.title)}</b><br><span class="muted" style="font-size:12.5px">${esc(t.name)} · ${soon ? cxLeftTxt(x.cancelBy) : "hasta las " + esc(cxFmt(x.cancelBy).split("· ")[1] || "")}</span></span><button class="iconbtn" data-open="${esc(t.id)}">Abrir</button></div>`; }).join("")}</section>`;
   }
   $("#main").innerHTML = h;
 }
@@ -2503,7 +2512,7 @@ document.addEventListener("click", async e => {
     const [field, id] = d.del.split(":"); const t = cur();
     delArm = null; await save(tripId, {[field]: (t[field]||[]).filter(x => x.id !== id)}); return;
   }
-  if (d.cxkeep){ const [field, iid] = d.cxkeep.split(":"), t = cur(); if (t && await save(tripId, {[field]: (t[field]||[]).map(x => x.id === iid ? {...x, cancelKeep: true} : x)})) toast("Aviso quitado: la reserva se mantiene"); return; }
+  if (d.cxkeep){ const [field, iid] = d.cxkeep.split(":"), tid = d.cxtrip || tripId, t = trips[tid] ? {id: tid, ...trips[tid]} : null; if (t && await save(tid, {[field]: (t[field]||[]).map(x => x.id === iid ? {...x, cancelKeep: true} : x)})) toast("Aviso quitado: la reserva se mantiene"); return; }
   if (d.delatt){
     const k = "att:" + d.delatt; if (delArm !== k){ delArm = k; renderSec(); return; }
     delArm = null; const parts = d.delatt.split(":"), t = cur(); if (!t) return;

@@ -187,12 +187,12 @@ ${text}`;
     finally { if (pr) pr.done(); running = false; paint(); }
   }
 
-  /* ---------- "Correos por revisar" card on the home page ---------- */
+  /* ---------- "Correos por revisar": tarjeta dentro de la pestaña Avisos ---------- */
   function paint(){
     const main = document.getElementById("main"); if (!main || !S()) return;
     const old = main.querySelector(".wlmail"); const inbox = (S().get("mailInbox") || []).filter(m => isTravel(m.from || "", m.subject || ""));
-    const onHome = !!main.querySelector(".hero, .grid") && !main.querySelector(".tgnav, .tgtrack, [data-tgtrack]");
-    if (!inbox.length || !onHome){ if (old) old.remove(); return; }
+    const slot = main.querySelector("#wlmailslot");   /* solo en la pestaña Avisos */
+    if (!inbox.length || !slot){ if (old) old.remove(); return; }
     const sig = inbox.map(m => m.id).join(); if (old && old.dataset.sig === sig) return; if (old) old.remove();
     const c = document.createElement("section"); c.className = "card wlmail"; c.dataset.sig = sig;
     c.innerHTML = `<div class="sh"><h2>Correos de reservas por revisar</h2><span class="d">${inbox.length} · no los he podido añadir solos</span></div>
@@ -203,7 +203,7 @@ ${text}`;
       if (b.dataset.mailx){ await S().set("mailInbox", (S().get("mailInbox") || []).filter(m => m.id !== b.dataset.mailx)); paint(); }
       else { const ids = new Set((S().get("mailInbox") || []).map(m => m.id)); await S().set("mailDone", (S().get("mailDone") || []).filter(id => !ids.has(id))); await S().set("mailInbox", []); run(true); }
     };
-    const hero = main.querySelector(".hero"); if (hero) hero.after(c); else main.prepend(c);
+    slot.append(c);
   }
   new MutationObserver(() => paint()).observe(document.documentElement, { childList: true, subtree: true });
 
