@@ -1,6 +1,6 @@
 // Italiano: funciona sin conexión. Se pide primero a la red (para recibir actualizaciones); si no hay red o tarda más de 4 segundos, sale la copia guardada.
-const CACHE = 'italiano-app-v1';
-const CORE = ['italiano-app.html', 'italiano-app.webmanifest', 'italiano-app-180.png'];
+const CACHE = 'italiano-app-v2';
+const CORE = ['italiano-app.html', 'italiano-app.webmanifest', 'italiano-app-180.png?v=2'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting()));
 });
