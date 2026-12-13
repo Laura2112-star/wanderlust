@@ -5,7 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="World">
-<link rel="apple-touch-icon" href="world-icon.png?v=2">
+<link rel="manifest" href="world.webmanifest">
+<link rel="apple-touch-icon" href="world-180.png">
 <link rel="icon" type="image/png" href="world-icon.png?v=2">
 <title>World, la vuelta al mundo</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -607,5 +608,6 @@ function renderFinal(){
 }
 </script>
 
+<script>if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('world-sw.js',{scope:'./world.html'}).catch(()=>{}))}</script>
 </body>
 </html>

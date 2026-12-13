@@ -1,0 +1,1 @@
+{"name":"World","short_name":"World","start_url":"world.html","scope":"./world.html","display":"standalone","background_color":"#0f3b2e","theme_color":"#0f3b2e","icons":[{"src":"world-192.png","sizes":"192x192","type":"image/png"},{"src":"world-icon.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
