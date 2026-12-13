@@ -1177,7 +1177,16 @@ function secDocs(t, s){
     <div class="att">${attChips(list, "sec:" + s)}${attachBtn("sec:" + s, "Subir documento")}</div>${list.length ? "" : `<p class="muted" style="margin:8px 0 0;font-size:13px">Aún no hay documentos en esta pestaña.</p>`}</section>`;
 }
 const secFull = t => secHtml(t) + (sec !== "documentos" ? secDocs(t, sec) : "");
-const coverHtml = t => t.cover ? `<img data-dimg="${esc(t.cover)}" alt="">` : art(t.art || t.name || "x");
+/* fotos de portada (sustituyen a los dibujos en estos viajes) */
+const PHOTO = {esteusa:"portadas/blue-ridge-parkway-agosto.jpg",eclipse:"portadas/eclipse-malaga.jpg",brasil:"portadas/bonito-abismo-anhumas.jpg",baja:"portadas/la-paz-tiburon-ballena.jpg",napoles:"portadas/napoles-amalfi.jpg"};
+const photoKey = t => { const s = [t.id, t.art, t.name, t.place].filter(Boolean).join(" ").toLowerCase();
+  if (/esteusa|blue ridge|smokies|asheville|nashville/.test(s)) return "esteusa";
+  if (/eclipse|alhaur/.test(s)) return "eclipse";
+  if (/brasil|bonito|pantanal/.test(s)) return "brasil";
+  if (/baja-2027|baja california|la paz|los cabos/.test(s)) return "baja";
+  if (/n[aá]poles|napoli|amalfi/.test(s)) return "napoles";
+  return null; };
+const coverHtml = t => { if (t.cover) return `<img data-dimg="${esc(t.cover)}" alt="">`; const k = photoKey(t); return k ? `<img src="${PHOTO[k]}" alt="">` : art(t.art || t.name || "x"); };
 
 /* ---------- data helpers ---------- */
 const sorted = () => Object.entries(trips).map(([id,t]) => ({id, ...t})).sort((a,b) => (a.start||"").localeCompare(b.start||""));
