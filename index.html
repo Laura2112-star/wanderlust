@@ -189,6 +189,12 @@ h3{font-size:16px;font-weight:550}
 .tdrow input{width:20px;height:20px;accent-color:var(--green);margin-top:1px;flex:none}
 .tdrow label{flex:1;min-width:0}
 .tdrow.done label{color:var(--mute);text-decoration:line-through}
+.tdrow input.tddue{width:138px;height:32px;margin-top:-5px;flex:none;font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:2px 6px;background:var(--surf);color:var(--ink);accent-color:auto}
+.tdrow input.tddue.late{border-color:var(--crit);color:var(--crit)}
+.tdrow .tdwhen{font-size:12.5px;flex:none}
+.tdtrip{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin:14px 0 2px;padding-top:10px;border-top:1px solid var(--line)}
+.tdtrip:first-of-type{border-top:0;margin-top:4px;padding-top:0}
+.tdtrip h3{margin:0;font-size:15px}
 .bar{height:6px;border-radius:3px;background:var(--line2);overflow:hidden}
 .bar span{display:block;height:100%;background:var(--grad)}
 
@@ -1262,12 +1268,17 @@ function renderTop(){
 /* avisos: solo en su pestaña, nunca al abrir la app */
 const mailInboxN = () => { try { const st = window.__wlStore; return st && st.get ? (st.get("mailInbox") || []).length : 0; } catch(e){ return 0; } };
 const avisoCount = () => { const up = sorted().filter(t => status(t) !== "pasado");
-  return up.reduce((a,t) => a + allAlerts(t).filter(x => x.level === "crit").length, 0) + mailInboxN(); };
+  const lim = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+  return up.reduce((a,t) => a + allAlerts(t).filter(x => x.level === "crit").length + (t.todo||[]).filter(x => !x.done && x.due && x.due <= lim).length, 0) + mailInboxN(); };
 function renderAvisos(){
   const up = sorted().filter(t => status(t) !== "pasado");
   const crit = up.flatMap(t => allAlerts(t).filter(a => a.level === "crit").map(a => ({t, a})));
   const cx = up.flatMap(cxItems).filter(({x}) => !x.cancelKeep && cxLeft(x.cancelBy) > 0).sort((a,b) => cxDate(a.x.cancelBy) - cxDate(b.x.cancelBy));
-  let h = `<section class="card" id="cxlist"><div class="sh"><h2>Plazos de cancelación gratis</h2><span class="d">Te mando un email ${CX_DAYS} días y 1 día antes de cada uno</span></div>
+  const withTodo = up.filter(t => (t.todo||[]).some(x => !x.done));
+  const byDue = (a, b) => (a.due ? 0 : 1) - (b.due ? 0 : 1) || String(a.due||"").localeCompare(String(b.due||""));
+  let h = `<section class="card" id="todos"><div class="sh"><h2>Cosas por hacer</h2><span class="d">Te mando un email con lo que te falta antes de cada viaje y cuando se acerca la fecha de cada tarea</span></div>
+    ${withTodo.length ? withTodo.map(t => `<div class="tdtrip"><h3>${esc(t.name)}</h3><button class="iconbtn" data-open="${esc(t.id)}">${esc(countdown(t))}</button></div>${(t.todo||[]).filter(x => !x.done).slice().sort(byDue).map(x => tdRow(x, t.id, "av")).join("")}`).join("") : `<div class="muted">No te falta nada por hacer en tus próximos viajes.</div>`}</section>`;
+  h += `<section class="card" id="cxlist"><div class="sh"><h2>Plazos de cancelación gratis</h2><span class="d">Te mando un email ${CX_DAYS} días y 1 día antes de cada uno</span></div>
     ${cx.length ? cx.map(({t, f, x}) => { const soon = cxLeft(x.cancelBy) <= CX_DAYS; return `<div class="cxrow ${soon ? "soon" : ""}"><span class="cxd"><b>${cxDate(x.cancelBy).getDate()} ${MONTHS[cxDate(x.cancelBy).getMonth()]}</b>${cxDate(x.cancelBy).getFullYear()}</span><span style="min-width:0"><b style="font-weight:550">${esc(x.title)}</b><br><span class="muted" style="font-size:12.5px">${esc(t.name)} · ${soon ? cxLeftTxt(x.cancelBy) : "hasta las " + esc(cxFmt(x.cancelBy).split("· ")[1] || "")}</span></span>${canWrite ? `<button class="iconbtn" data-cxkeep="${esc(f + ":" + x.id)}" data-cxtrip="${esc(t.id)}">La mantengo</button>` : ""}<button class="iconbtn" data-open="${esc(t.id)}">Abrir</button></div>`; }).join("") : `<div class="muted">No tienes plazos de cancelación abiertos.</div>`}</section>`;
   h += `<section class="card" id="alerts"><div class="sh"><h2>Avisos de tus viajes</h2><span class="d">Detectados al cruzar tus reservas</span></div>${crit.length ? `<div class="stack">${crit.map(({t,a}) => `<div class="alert crit"><span class="ic">!</span><div><b>${esc(t.name)}.</b> ${esc(a.text)} ${canWrite && a.auto ? `<button class="iconbtn" data-cxkeep="${esc(a.auto)}" data-cxtrip="${esc(t.id)}">La mantengo</button> ` : ""}<button class="iconbtn" data-open="${esc(t.id)}">Abrir ficha</button></div></div>`).join("")}</div>` : `<div class="muted">Nada que revisar en tus próximos viajes.</div>`}</section>`;
   h += `<div id="wlmailslot"></div>`;
@@ -1786,6 +1797,11 @@ function optionsHtml(t){
   return h;
 }
 
+const isoToday = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); };
+const dueTxt = s => { const D = pd(s); return D ? `${DOW[D.getDay()]} ${D.getDate()} ${MONTHS[D.getMonth()]}` : ""; };
+/* una tarea: casilla, texto y fecha límite (opcional). tid = viaje cuando se pinta fuera de su ficha */
+const tdRow = (x, tid, pre) => { const late = !x.done && x.due && x.due < isoToday(); const tr = tid ? ` data-tdtrip="${esc(tid)}"` : "";
+  return `<div class="tdrow ${x.done?"done":""}"><input type="checkbox" id="${pre}td-${esc(x.id)}" data-todo="${esc(x.id)}"${tr} ${x.done?"checked":""} ${canWrite?"":"disabled"}><label for="${pre}td-${esc(x.id)}">${esc(x.text)}</label>${canWrite ? `<input type="date" class="tddue ${late ? "late" : ""}" data-tddue="${esc(x.id)}"${tr} value="${esc(x.due||"")}" aria-label="Fecha límite de: ${esc(x.text)}" title="Fecha límite (opcional)">` : x.due ? `<span class="tdwhen ${late ? "" : "muted"}" style="${late ? "color:var(--crit)" : ""}">para el ${esc(dueTxt(x.due))}</span>` : ""}${!tid && canWrite ? `<button class="iconbtn danger" data-del="todo:${esc(x.id)}">${delArm === "todo:"+x.id ? "¿Seguro?" : "Quitar"}</button>` : ""}</div>`; };
 function secHtml(t){
   switch(sec){
   case "resumen": {
@@ -1830,8 +1846,8 @@ function secHtml(t){
   case "pendientes": {
     const arr = t.todo || [], left = todoLeft(t);
     return `<section class="card"><div class="sh"><h2>Pendientes</h2><span class="d">${arr.length-left} de ${arr.length} hechos</span></div><div class="bar" style="margin-bottom:8px"><span style="width:${arr.length ? Math.round((arr.length-left)/arr.length*100) : 0}%"></span></div>
-    ${arr.map(x => `<div class="tdrow ${x.done?"done":""}"><input type="checkbox" id="td-${esc(x.id)}" data-todo="${esc(x.id)}" ${x.done?"checked":""} ${canWrite?"":"disabled"}><label for="td-${esc(x.id)}">${esc(x.text)}</label>${canWrite ? `<button class="iconbtn danger" data-del="todo:${esc(x.id)}">${delArm === "todo:"+x.id ? "¿Seguro?" : "Quitar"}</button>` : ""}</div>`).join("") || `<div class="empty">Sin tareas.</div>`}
-    ${canWrite ? `<form class="add" id="todof" style="grid-template-columns:minmax(0,1fr) auto;align-items:end"><div class="f"><label for="td-new">Nueva tarea</label><input class="inp" id="td-new" required placeholder="Comprar adaptador de enchufe"></div><button class="btn sea" type="submit">Añadir</button></form>` : ""}</section>`;
+    ${arr.map(x => tdRow(x, null, "")).join("") || `<div class="empty">Sin tareas.</div>`}
+    ${canWrite ? `<form class="add" id="todof" style="grid-template-columns:minmax(0,1fr) auto auto;align-items:end"><div class="f"><label for="td-new">Nueva tarea</label><input class="inp" id="td-new" required placeholder="Comprar adaptador de enchufe"></div><div class="f"><label for="td-due">Para el (opcional)</label><input class="inp" type="date" id="td-due"></div><button class="btn sea" type="submit">Añadir</button></form>` : ""}</section>`;
   }
   case "documentos": {
     const docs = t.docs || [], links = t.links || [];
@@ -2556,7 +2572,8 @@ document.addEventListener("click", async e => {
 document.addEventListener("change", async e => {
   const el = e.target;
   if (el.dataset.pack){ const t = cur(), P = t.packing || {}; await save(tripId, {packing: {...P, checked: {...(P.checked||{}), [el.dataset.pack]: el.checked}}}); return; }
-  if (el.dataset.todo){ const t = cur(); await save(tripId, {todo: (t.todo||[]).map(x => x.id === el.dataset.todo ? {...x, done: el.checked} : x)}); return; }
+  if (el.dataset.tddue){ const tid = el.dataset.tdtrip || tripId, t = trips[tid]; if (!t) return; await save(tid, {todo: (t.todo||[]).map(x => x.id === el.dataset.tddue ? {...x, due: el.value || null} : x)}); return; }
+  if (el.dataset.todo){ const tid = el.dataset.tdtrip || tripId, t = trips[tid]; if (!t) return; await save(tid, {todo: (t.todo||[]).map(x => x.id === el.dataset.todo ? {...x, done: el.checked} : x)}); return; }
   if (el.id === "coverin" && el.files[0]){ const id = await upload(el.files[0]); if (id) await save(tripId, {cover: id}); return; }
   if ((el.id === "docin" || el.dataset.attach) && el.files.length){
     const key = el.dataset.attach || "", files = [...el.files]; el.value = "";
@@ -2617,7 +2634,7 @@ document.addEventListener("submit", async e => {
   if (f.id === "cplacef"){ const t = cur(); adding = null; await save(tripId, {curios: [...(t.curios||[]), {id: uid(), place: v("cp-name"), items: []}]}); return; }
   if (f.id === "tipf"){ const t = cur(); adding = null; await save(tripId, {tips: [...(t.tips||[]), {id: uid(), title: v("tp-title"), detail: v("tp-detail")}]}); return; }
   if (f.id === "packf"){ const t = cur(), P = t.packing || {}; await save(tripId, {packing: {...P, extra: [...(P.extra||[]), {id: uid(), n: v("pk-new"), c: v("pk-cat") || "otros"}]}}); return; }
-  if (f.id === "todof"){ const t = cur(); await save(tripId, {todo: [...(t.todo||[]), {id: uid(), text: v("td-new"), done: false}]}); return; }
+  if (f.id === "todof"){ const t = cur(); await save(tripId, {todo: [...(t.todo||[]), {id: uid(), text: v("td-new"), done: false, ...(v("td-due") ? {due: v("td-due")} : {})}]}); return; }
   if (f.id === "linkf"){ const t = cur(); await save(tripId, {links: [...(t.links||[]), {id: uid(), title: v("lk-title"), url: v("lk-url")}]}); return; }
   if (f.id === "metaf"){ if (v("m-end") < v("m-start")){ toast("La vuelta no puede ser antes que la ida"); return; }
     editingMeta = false; await save(tripId, {name: v("m-name"), place: v("m-place"), start: v("m-start"), end: v("m-end"), travelers: v("m-who"), summary: v("m-sum")}); return; }
