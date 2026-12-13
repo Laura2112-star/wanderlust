@@ -60,6 +60,7 @@ App personal de viajes de Laura: viajes, billetes, alojamientos, itinerarios, ex
 
 `italiano-app.html` es una copia completa del artefacto "Italiano in Viaggio" y funciona sin conexión gracias a `italiano-app-sw.js`. Igual que USA: progreso en cada dispositivo, y Pregúntame y el traductor solo en el artefacto. `it.html`, `italia.html` e `italiano.html` siguen siendo accesos directos a Claude.
 
-## World sin conexión
 
-`world.html` funciona sin conexión gracias a `world-sw.js` (guarda la página, el icono, d3, topojson y las fuentes la primera vez que se abre con red). Colores: verde inglés y oro, a juego con `world-icon.png`. Si cambias la página, los iconos o el manifest, sube `CACHE` en `world-sw.js`.
+## World
+
+`world.html` usa colores verde inglés y oro, a juego con `world-icon.png`. El modo sin conexión se retiró (13/12/2026) porque los iconos del iPhone de otras apps abrían World; `world-sw.js` solo existe para borrarse a sí mismo de los móviles que lo instalaron.
