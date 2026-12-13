@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><title>Wanderlust</title><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wanderlust"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png?v=4"><link rel="icon" type="image/png" href="icon-192.png?v=4"><link rel="manifest" href="manifest.webmanifest?v=4"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+<!doctype html><html><head><meta charset=utf8><title>Wanderlust</title><meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wanderlust"><meta name="apple-mobile-web-app-status-bar-style" content="default"><link rel="apple-touch-icon" href="icon-180.png?v=5"><link rel="icon" type="image/png" href="icon-192.png?v=5"><link rel="manifest" href="manifest.webmanifest?v=4"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
 /* carrusel de fotos en Por descubrir */
 .tgtrack{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .tgtrack::-webkit-scrollbar{display:none}
@@ -14,6 +14,7 @@
 .tgcap{font-size:12.5px;line-height:1.4;margin:0 0 8px;color:var(--ink2)}
 .tgcap a{color:inherit}
 @media (hover:none){.tgarr{display:none}}
+.wordmark img.wmico{width:28px;height:28px;border-radius:8px;flex:none;object-fit:cover}
 </style></head><body>
 <title>Wanderlust</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -153,7 +154,7 @@ h3{font-size:16px;font-weight:550}
 .item .ico{width:36px;height:36px;border-radius:10px;background:var(--sea-soft);color:var(--sea-ink);display:grid;place-items:center}
 .item .ico svg{width:18px;height:18px}
 .hrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mini{width:30px;height:30px;border-radius:7px;object-fit:cover;flex:none}
+.mini{width:28px;height:28px;border-radius:7px;object-fit:cover;flex:none}
 .hthumb{width:64px;height:64px;border-radius:10px;object-fit:cover;display:block}
 .score{display:inline-flex;align-items:center;gap:6px}
 .score b{background:#003b95;color:#fff;border-radius:6px 6px 6px 0;padding:1px 6px;font-weight:600;font-size:12px}
@@ -526,7 +527,7 @@ button.pill{border:0;cursor:pointer}
 <div class="top">
   <div class="bar1">
     <button class="wordmark" id="home" type="button" aria-label="Ir a todos los viajes">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><circle cx="12" cy="12" r="9.2" style="stroke:var(--sea)"/><path d="M3.5 12h17M12 2.8c2.6 2.6 3.8 5.6 3.8 9.2s-1.2 6.6-3.8 9.2c-2.6-2.6-3.8-5.6-3.8-9.2S9.4 5.4 12 2.8z" style="stroke:var(--green)"/></svg>
+      <img class="wmico" src="brujula-96.png" alt="" aria-hidden="true">
       <span class="wl"><span class="wl-a">Wander</span><span class="wl-b">lust</span></span>
     </button>
     <div class="meta" id="meta"></div><button class="iconbtn" id="offlinebtn" type="button" hidden title="Descargar una copia para ver sin internet">⤓ Copia offline</button>
