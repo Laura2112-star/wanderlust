@@ -1,6 +1,6 @@
 // USA: funciona sin conexión. Se pide primero a la red (para recibir actualizaciones); si no hay red o tarda más de 4 segundos, sale la copia guardada.
-const CACHE = 'usa-v1';
-const CORE = ['usa.html', 'usa.webmanifest', 'usa-180.png?v=2', 'usa-192.png?v=2', 'usa-512.png?v=2'];
+const CACHE = 'usa-v2';
+const CORE = ['usa.html', 'usa.webmanifest', 'usa-180.png?v=3', 'usa-192.png?v=3', 'usa-512.png?v=3'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
