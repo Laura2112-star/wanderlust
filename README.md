@@ -49,6 +49,7 @@ App personal de viajes de Laura: viajes, billetes, alojamientos, itinerarios, ex
 
 - Proyecto de Google Cloud: `wanderlust-511911` (propietaria laura.perezdelema@gmail.com).
 - Cliente OAuth web autorizado para `https://laura2112-star.github.io`.
+- En el iPhone, abierta desde el icono, la ventana emergente de Google no devuelve el acceso; ahí se entra yendo a Google y volviendo. Para eso el cliente OAuth necesita `https://laura2112-star.github.io/wanderlust/` en **URIs de redireccionamiento autorizados**.
 - Modo de prueba: solo entran las usuarias añadidas en Google Auth Platform → Público (ahora laura.perezdelema@gmail.com y perezdelemalaura@gmail.com).
 
 ## USA (inglés americano)

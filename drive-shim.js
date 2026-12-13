@@ -62,6 +62,28 @@
   if (saved && saved.exp > Date.now() + 60000){ token = saved.t; tokenExp = saved.exp; }
   const tokenOk = () => token && tokenExp > Date.now() + 30000;
 
+  /* iPhone, abierta desde el icono de la pantalla de inicio: la ventana emergente de Google no puede devolver
+     el acceso a la app, así que ahí se entra yendo a Google y volviendo (requiere esta dirección en
+     "URIs de redireccionamiento autorizados" del cliente OAuth). */
+  const RETURN_URL = location.origin + location.pathname.replace(/index\.html$/, "");
+  const standalone = () => navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  (() => {
+    if (!/access_token=|error=/.test(location.hash)) return;
+    const p = new URLSearchParams(location.hash.slice(1)), st = LS.get("wl.oauthState");
+    try { history.replaceState(null, "", location.pathname + location.search); } catch(e){}
+    LS.del("wl.oauthState");
+    if (p.get("access_token") && st && p.get("state") === st){
+      token = p.get("access_token"); tokenExp = Date.now() + (Number(p.get("expires_in")) || 3600) * 1000;
+      LS.set("wl.tok", JSON.stringify({ t: token, exp: tokenExp })); LS.set("wl.consented", "1");
+    } else if (p.get("error")) console.warn("Google", p.get("error"));
+  })();
+  function signInByRedirect(){
+    const st = Math.random().toString(36).slice(2) + Date.now().toString(36); LS.set("wl.oauthState", st);
+    const q = new URLSearchParams({ client_id: CLIENT_ID, redirect_uri: RETURN_URL, response_type: "token", scope: SCOPE,
+      login_hint: HINT, include_granted_scopes: "true", state: st, prompt: LS.get("wl.consented") ? "select_account" : "select_account consent" });
+    location.assign("https://accounts.google.com/o/oauth2/v2/auth?" + q);
+  }
+
   function loadGis(){
     return new Promise((res, rej) => {
       if (window.google && google.accounts && google.accounts.oauth2) return res();
@@ -86,6 +108,7 @@
   }
   /* Must be called from a click (browsers block the Google popup otherwise). */
   function signIn(){
+    if (standalone()){ signInByRedirect(); return new Promise(() => {}); }
     return new Promise(async (res, rej) => {
       try { await initClient(); } catch(e){ return rej(e); }
       pendingAuth.push({ res, rej });
