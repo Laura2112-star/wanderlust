@@ -191,7 +191,7 @@ ${text}`;
   function paint(){
     const main = document.getElementById("main"); if (!main || !S()) return;
     const old = main.querySelector(".wlmail"); const inbox = (S().get("mailInbox") || []).filter(m => isTravel(m.from || "", m.subject || ""));
-    const onHome = !!main.querySelector(".hero, .grid");
+    const onHome = !!main.querySelector(".hero, .grid") && !main.querySelector(".tgnav, .tgtrack, [data-tgtrack]");
     if (!inbox.length || !onHome){ if (old) old.remove(); return; }
     const sig = inbox.map(m => m.id).join(); if (old && old.dataset.sig === sig) return; if (old) old.remove();
     const c = document.createElement("section"); c.className = "card wlmail"; c.dataset.sig = sig;
