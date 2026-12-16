@@ -1,4 +1,4 @@
-const CORE='quiz-rincones-v11',MEDIA='quiz-media-v11';
+const CORE='quiz-rincones-v12',MEDIA='quiz-media-v11';
 const base=file=>new URL(file,self.location.href).href;
 const main=base('quiz.html');
 const essential=['quiz.html','quiz.webmanifest?v=11','quiz-180.png?v=11','quiz-192.png?v=11','quiz-512.png?v=11'];

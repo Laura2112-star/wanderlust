@@ -15174,6 +15174,95 @@ function renderExplore(){
   `;
   $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>startMode(b.dataset.go))
 }
+function readQuizCopy(raw){
+ const doc=JSON.parse(raw);
+ const check=v=>{if(!v)throw Error('invalid')};
+ const obj=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ const num=n=>Number.isSafeInteger(n)&&n>=0;
+ const date=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+ check(doc?.format==='quiz-progreso-1'&&num(doc.date)&&doc.date<8640000000000000);
+ const src=doc.data;
+ check(obj(src)&&obj(src.days)&&obj(src.seen)&&obj(src.fav)&&num(src.best?.minuto)&&num(src.hunter?.w)&&num(src.hunter?.l));
+ const out={seen:{},fav:{},days:{},best:{minuto:src.best.minuto},hunter:{w:src.hunter.w,l:src.hunter.l}};
+ const known=id=>typeof id==='string'&&Object.hasOwn(QI,id);
+ const allowed=new Set([...CATS.map(c=>c.k),'minuto','reto','cazador']);
+ for(const group of ['seen','fav']){
+  for(const [id,v] of Object.entries(src[group])){
+   check(known(id)&&obj(v)&&num(v.t)&&v.h===qh(QI[id]));
+   const item={t:v.t,h:v.h};
+   if(group==='seen'){
+    check(typeof v.ok==='boolean'&&(v.a==null||typeof v.a==='string')&&(v.d==null||date(v.d)));
+    Object.assign(item,{ok:v.ok,a:v.a,d:v.d,fx:v.fx===true||undefined});
+   }
+   out[group][id]=item;
+  }
+ }
+ for(const [key,d] of Object.entries(src.days)){
+  check(date(key)&&obj(d)&&obj(d.sets)&&obj(d.done));
+  const day=out.days[key]={sets:{},done:{}};
+  for(const [mode,ids] of Object.entries(d.sets)){
+   check(allowed.has(mode)&&Array.isArray(ids)&&ids.length>0&&ids.every(known));day.sets[mode]=ids;
+  }
+  for(const [mode,res] of Object.entries(d.done)){
+   check(allowed.has(mode)&&num(res?.score)&&num(res.total)&&res.score<=res.total);
+   day.done[mode]={score:res.score,total:res.total};
+  }
+ }
+ return {data:out,date:new Date(doc.date)};
+}
+function mergeQuizCopy(local,copy){
+ const result=JSON.parse(JSON.stringify(local));
+ for(const k of ['seen','fav'])for(const [id,v] of Object.entries(copy[k])){
+  if(!result[k][id]||result[k][id].t<v.t)result[k][id]=v;
+ }
+ for(const [day,d] of Object.entries(copy.days)){
+  const old=result.days[day]||{done:{},sets:{}};
+  result.days[day]={sets:{...d.sets,...old.sets},done:{...d.done,...old.done}};
+  for(const mode in d.done)if(!old.done[mode]&&d.sets[mode])result.days[day].sets[mode]=d.sets[mode];
+ }
+ for(const k of ['w','l'])result.hunter[k]=Math.max(result.hunter[k],copy.hunter[k]);
+ result.best.minuto=Math.max(result.best.minuto,copy.best.minuto);
+ return result;
+}
+function copySummary(s){
+ const f=Object.keys(s.fav).length,n=Object.keys(s.seen).length;
+ return f+(f===1?' favorita':' favoritas')+' y '+n+(n===1?' pregunta respondida':' preguntas respondidas');
+}
+function quizBackup(){
+ const card=document.createElement('section');card.className='card';card.id='backupQ';
+ card.innerHTML='<h2>Copia de seguridad</h2><p>Guarda tus favoritas, aciertos, errores, rachas y récords antes de cambiar de móvil o de icono.</p><div class="btns" style="display:grid;gap:10px"><button class="btn" id="exportQ">Guardar copia</button><button class="btn ghost" id="importQ">Restaurar copia</button></div><input hidden type="file" id="fileQ" accept=".json,application/json"><p class="muted">La copia es manual. En el iPhone elige Guardar en Archivos y después iCloud Drive.</p><p id="copyNote" role="status" style="overflow-wrap:anywhere"></p>';
+ $('#app').append(card);
+ const note=$('#copyNote'),input=$('#fileQ');
+ $('#exportQ').onclick=async()=>{
+  note.textContent='';
+  const raw=JSON.stringify({format:'quiz-progreso-1',date:Date.now(),data:S});
+  const name='Quiz-'+dayKey()+'-'+Date.now()+'.json';
+  const file=new File([raw],name,{type:'application/json'});
+  if(navigator.share&&navigator.canShare?.({files:[file]})){
+   try{await navigator.share({files:[file]});note.textContent='Comprueba que la copia está en la carpeta elegida.';return}
+   catch(e){if(e.name==='AbortError'){note.textContent='Operación cancelada.';return}}
+  }
+  const link=document.createElement('a');link.download=name;link.href=URL.createObjectURL(file);
+  card.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+  note.textContent='Busca '+name+' en Descargas y guárdalo fuera del dispositivo.';
+ };
+ $('#importQ').onclick=()=>{input.value='';input.click()};
+ input.onchange=async()=>{
+  const file=input.files[0];if(!file)return;
+  let copy;
+  try{if(file.size>12*1024*1024)throw Error();copy=readQuizCopy(await file.text())}
+  catch{note.textContent='El archivo no es una copia compatible de Quiz. Se conserva tu progreso.';return}
+  if(!card.isConnected)return;
+  const c=copy.data;
+  if(!confirm('Copia del '+copy.date.toLocaleDateString('es-ES')+' · '+copySummary(c)+'.\n\nSe combinarán las favoritas y los días jugados. Para cada pregunta se conservará la respuesta más reciente. Se mantendrán los mejores registros de cada contador.\n\n¿Combinar con tu progreso?')){note.textContent='No se ha cambiado nada.';return}
+  const merged=mergeQuizCopy(S,c);
+  try{localStorage.setItem(KEY,JSON.stringify(merged))}
+  catch{note.textContent='No hay espacio o permiso para guardar la copia. Se conserva tu progreso.';return}
+  S=merged;go('repasar');$('#copyNote').textContent='Copia restaurada. Tienes '+copySummary(S)+'.';
+  $('#copyNote').scrollIntoView({block:'nearest'});
+ };
+}
+
 function renderReview(){
  const st=stats();
  $('#app').innerHTML=`<section><div class="sh"><h2>Repasar</h2></div>
@@ -15208,6 +15297,7 @@ function renderReview(){
       saveBtn.textContent='Comprobar o reanudar';delete saveBtn.dataset.busy;delete saveBtn.dataset.cancel
     };
   }
+  quizBackup();
   $('#errores').onclick=()=>go('fallos');$('#favoritas').onclick=()=>go('favs')
 }
 function modeCard(k,title,txt,pill,when){
@@ -15368,6 +15458,11 @@ function montarVoz(q,order){
     if(escucha!==r||!box.isConnected)return;
     const t=e.results[0][0].transcript,idx=elegirVoz(t,order,!opts.hidden);
     apagarVoz();
+    const buttons=document.querySelector('.pistas .btns');
+    if(buttons&&/^(?:ver|mostrar|muestra|muestrame|dime) (?:las )?(?:posibles )?(?:opciones|respuestas)$/.test(normalVoz(t))){
+      if(opts.hidden)buttons.lastElementChild.click();
+      status.textContent='Opciones visibles.';return
+    }
     if(idx<0||idx>=order.length){status.textContent='He oído «'+t+'». Repite o elige una opción. No cuenta como fallo.';return}
     if(opts.hidden){opts.hidden=false;document.querySelector('.pistas .btns')?.remove()}
     status.textContent='He oído «'+t+'».';
@@ -15417,11 +15512,17 @@ function playClassic(ids,opt){
         more.textContent='Pista 3 de 3';
         if(step===2)more.remove();
       };
-      show.onclick=()=>{box.lastElementChild.remove();options.hidden=false;};
+      show.setAttribute('aria-expanded','false');
+      show.onclick=()=>{
+        options.hidden=!options.hidden;
+        show.textContent=options.hidden?'Ver opciones':'Ocultar opciones';
+        show.setAttribute('aria-expanded',String(!options.hidden));
+      };
     }
     const answer=o=>{
       if(document.querySelector('.qcard .opts[hidden]'))return;
       if(res.length>i)return;
+      document.querySelector('.pistas .btns')?.remove();
       const ok=record(q,o);revealQ(q);res.push({q,o,ok});save();markOpts(o,q.ans);
       $('#fbx').innerHTML=`<div class="fb ${ok?'ok':'ko'}">${ok?'<b>¡Correcto!</b>':q.hints?'<b>'+esc(q.ans)+'</b>':''}<span>${esc(q.note)}</span></div><div class="btns" style="margin-top:14px"><button class="btn" id="next">${i+1<qs.length?'Siguiente pregunta':'Ver resultado'}</button></div>`;
       $('#next').onclick=()=>{i++;i<qs.length?draw():finish()};
