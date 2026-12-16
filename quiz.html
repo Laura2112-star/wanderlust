@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="quiz.webmanifest"><link rel="apple-touch-icon" href="quiz-180.png?v=3"><link rel="icon" href="quiz-192.png?v=3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quiz"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.claves{width:100%;display:grid;text-align:left;gap:5px;margin:4px 0 12px;padding:18px 22px;position:relative;color:#fff9e9;border:0;border-radius:17px;background:linear-gradient(115deg,#18364a,#125853);cursor:pointer}
+<!doctype html><html lang="es"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="manifest" href="quiz.webmanifest?v=9"><link rel="apple-touch-icon" href="quiz-180.png?v=9"><link rel="icon" href="quiz-192.png?v=9"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Quiz"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.claves{width:100%;display:grid;text-align:left;gap:5px;margin:4px 0 12px;padding:18px 22px;position:relative;color:#fff9e9;border:0;border-radius:17px;background:linear-gradient(115deg,#18364a,#125853);cursor:pointer}
 .claves small,.pistas small{font:bold 10px/1.5 system-ui;letter-spacing:1.2px;color:#ffda8b}
 .claves strong{font: bold 29px Georgia}.claves span{font:14px system-ui}.claves b{position:absolute;right:6%;top:30%;font:36px Georgia;color:#ffda8b}
 .pistas p{border-left:3px solid #ca8730;padding:4px 12px;margin:12px 0;line-height:1.5}.pistas small{color:inherit;display:block}.pistas .btn{min-height:46px}.pistas .btns{display:flex;flex-wrap:wrap;gap:8px}.pistas button:first-child{background:#18544f;color:white}.pistas[hidden],.opts[hidden]{display:none!important}
@@ -234,14 +234,31 @@ h2{font-size:21px;font-weight:550;letter-spacing:-.015em}
 <div class="top">
   <div class="bar1">
     <button class="wordmark" id="home" aria-label="Quiz, inicio">
-      <svg viewBox="0 0 64 64" aria-hidden="true"><defs><clipPath id="rr"><rect width="64" height="64" rx="15"/></clipPath><filter id="bl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs><g clip-path="url(#rr)"><rect width="64" height="64" fill="#c8602f"/><g filter="url(#bl)"><circle cx="6" cy="6" r="26" fill="#dc2a3d"/><circle cx="60" cy="4" r="24" fill="#f6be1e"/><circle cx="4" cy="62" r="26" fill="#2654c4"/><circle cx="62" cy="62" r="26" fill="#18a05c"/></g></g><text x="32" y="38" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-weight="800" font-size="34" fill="#fff">?</text><g fill="#fff"><rect x="13" y="47" width="10" height="3.2" rx="1.6"/><rect x="27" y="47" width="10" height="3.2" rx="1.6"/><rect x="41" y="47" width="10" height="3.2" rx="1.6"/></g></svg>
-      <span><span class="l1">Q</span><span class="l2">u</span><span class="l3">i</span><span class="l4">z</span></span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="mar" x2="1" y2="1"><stop stop-color="#0b5675"/><stop offset="1" stop-color="#139f9b"/></linearGradient></defs><rect width="100" height="100" fill="url(#mar)"/><path d="M33 31 C34 12 68 11 68 31 C68 45 50 44 50 56" fill="none" stroke="white" stroke-width="10" stroke-linecap="round"/><circle cx="50" cy="72" r="5.8" fill="white"/><path d="M27 86h10m8 0h10m8 0h10" stroke="#adf7ef" stroke-width="3.6" stroke-linecap="round"/></svg>      <span><span class="l1">Q</span><span class="l2">u</span><span class="l3">i</span><span class="l4">z</span></span>
     </button>
     <div class="meta"><div><b id="mStreak">0</b>días de racha</div><div><b id="mPct">–</b>aciertos</div></div>
   </div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </div>
-<main class="wrap" id="app"></main>
+<style>
+body{--grad:linear-gradient(105deg,#0b657e,#139996);--soft:#eff9fa;--line:#d5e8ec;--line2:#e8f4f6;--ink:#163c50;--ink2:#365768;--mute:#536c79;--bg:white;--surf:white;background:white;color:var(--ink)}
+#home span span{color:#11566b}#home svg{border-radius:24%}
+#tabs{display:flex;justify-content:space-around;gap:0}#tabs .tab{flex:1;text-align:center;justify-content:center;min-height:46px;color:#496777}#tabs .tab[aria-selected=true]{color:#056c77}
+#app .hero{position:relative;overflow:hidden;padding:32px 24px;align-items:center;background:linear-gradient(115deg,#106584,#108783)}
+#app .hero:before{content:'';position:absolute;right:-42px;top:17px;width:147px;height:340px;border-radius:90px 90px 0 0;border:1px solid #affffa88;box-shadow:inset 0 0 0 8px #15888b,inset 0 0 0 9px #affffa88,inset 0 0 0 17px #15888b,inset 0 0 0 18px #affffa88,inset 0 0 0 26px #15888b,inset 0 0 0 27px #affffa88;opacity:.65}
+#app .hero>div{position:relative}#app .hero h1{font: bold 36px/1.1 Georgia;max-width:9ch;margin:13px 0}#app .hero .hpill{width:100%;justify-content:center;font-size:17px;border-radius:13px}
+#app .claves,.mas{background:#e5f7f6;color:#10536a;border-radius:16px;border:0;text-align:left;width:100%;padding:20px;cursor:pointer;margin:0 0 12px}
+#app .claves small,#app .claves b{color:#076d72}.mas{font-weight:600;font-size:16px;text-align:center;background:white;border:1px solid #b1d5da}
+#app .btn:not(.ghost),#app .pistas button,#app .au button:not(.viaje9):not(:has(img)){background:#096e79;color:white}
+#app .btn.ghost,#app .backbtn,#app .pistas button+button{background:white;color:#086571;border:1px solid #acd4da}
+#app .opt .k{background:#0b7281;box-shadow:none}#app .opt:not(:disabled){border-color:#b9dbe0;background:white;color:#153a4a}
+#app .opt.right .k{background:#178059}#app .opt.wrong .k{background:#b33945}
+#app .pill.cat,#app .pill.todo,#app .pill.plain{background:#e1f4f6;color:#10566c}
+#app .tcard .cover,#app .banner .cover{background:linear-gradient(125deg,#136480,#16948d)}
+#app .tcard .cover svg,#app .banner .cover svg{filter:none}
+#app .tcard,#app .qcard,#app .stage,#app .card{--cg:var(--grad)!important;--c:#087780!important;--ci:#096378!important;--cs:#e3f6f7!important}
+#app .segs .cur{background:#0c7881}
+</style><main class="wrap"  id="app"></main>
 
 <script>
 /* ---------- Banco de preguntas ----------
@@ -14967,7 +14984,7 @@ QI[id]=o;Q.push(o);return o});
 const pistasCiudad={"city0_1": "Aqu\u00ed confluyen el Lys y el Escalda.", "city1_1": "Fue el gran puerto de los Habsburgo en el Adri\u00e1tico, muy cerca de la actual frontera eslovena.", "city2_6": "Es la capital de Emilia-Roma\u00f1a. La UNESCO ha inscrito una selecci\u00f3n de sus p\u00f3rticos.", "city3_2": "Su centro hist\u00f3rico se encuentra en la confluencia del Erdre con el Loira.", "city4_2": "Est\u00e1 sobre el Garona, aguas abajo de Agen y antes del estuario de la Gironda.", "city5_4": "El r\u00edo es el Elba. La ciudad queda aguas arriba de Meissen.", "city6_4": "En la orilla opuesta del r\u00edo se encuentra Vila Nova de Gaia.", "city7_4": "El V\u00edstula pasa al pie de su antiguo castillo real, en el sur de Polonia.", "city8_3": "Su r\u00edo desemboca en el Sava y la ciudad se encuentra entre los Alpes Julianos y el Adri\u00e1tico."};function aulaPanel(){
 const tiles=[['Arquitectura','Arquitectura','Fotos y planos','b26'],['Patrimonio','Ciudades','Patrimonio Mundial','u828'],['Atlas','Atlas','Provincias y países','ES-SO'],['Audición','El oído clásico','5, 10 o 20 segundos',''],['Galería','El ojo experto','Pintura y monumentos','v4']];
 return `<section class="au"><div class="sh"><h2>Aula y galería</h2><span class="d">Rondas de 5 o 9</span></div>
-<button class="claves" data-aula="Tres pistas"><small>CULTURA GENERAL · NIVEL AVANZADO</small><strong>Tres pistas</strong><span>5 preguntas · ${nuevos.filter(x=>x.hints&&S.seen[x.id]).length} de 15 vistas</span><b aria-hidden="true">›</b></button><button data-aula="Rincones" class="viaje9" style="background-image:linear-gradient(90deg,#112c39fa 0%,#142b3eca 49%,#10233422),url(${medias.city3_2[0]})"><small>9 FOTOS DE EUROPA</small><strong>¿Qué ciudad es?</strong><span>Un detalle, una pista y tres ciudades ›</span></button><div class="augrid">${tiles.map(([stage,title,desc,key])=>{const bank=nuevos.filter(q=>q.stage===stage);const n=bank.filter(q=>S.seen[q.id]).length;return `<button class="aupic ${key?'':'musicQ'}" data-aula="${stage}" ${key?`style="background-image:linear-gradient(90deg,rgba(8,24,39,.94),rgba(8,24,39,.54)),url(${medias[key][0]})"`:''}><small>${n} de ${bank.length} vistas</small><strong>${title}</strong><span>${desc} ›</span></button>`}).join('')}
+<button data-aula="Rincones" class="viaje9" style="background-image:linear-gradient(90deg,#112c39fa 0%,#142b3eca 49%,#10233422),url(${medias.city3_2[0]})"><small>9 FOTOS DE EUROPA</small><strong>¿Qué ciudad es?</strong><span>Un detalle, una pista y tres ciudades ›</span></button><div class="augrid">${tiles.map(([stage,title,desc,key])=>{const bank=nuevos.filter(q=>q.stage===stage);const n=bank.filter(q=>S.seen[q.id]).length;return `<button class="aupic ${key?'':'musicQ'}" data-aula="${stage}" ${key?`style="background-image:linear-gradient(90deg,rgba(8,24,39,.94),rgba(8,24,39,.54)),url(${medias[key][0]})"`:''}><small>${n} de ${bank.length} vistas</small><strong>${title}</strong><span>${desc} ›</span></button>`}).join('')}
 <div class="school"><label>Etapa<select id="stageQ"><option value="">ESO y Bachillerato</option><option>ESO</option><option>Bachillerato</option></select></label><label>Materia<select id="subjectQ"><option value="">Todas</option><option value="ar">Arte</option><option value="hi">Historia</option><option value="ge">Geografía</option></select></label><button class="btn" data-aula="Estudio">Practicar</button></div></div>
 <div class="rutas">${[['Turín','Turín en 3 fotos'],['UNESCO','Ruta UNESCO'],['España','Provincias'],['Mundo','Países'],['Nuevas','Nuevas audiciones']].map(([t,l])=>`<button data-aula="${t}">${l}</button>`).join('')}</div></section>`}
 
@@ -14984,9 +15001,9 @@ function revealQ(q){if(!q.asset)return;silenceQ();const box=document.querySelect
 document.addEventListener('click',async e=>{
 const b=e.target.closest('button');if(!b)return;
 if(b.dataset.aula){
- const t=b.dataset.aula,stage=$('#stageQ').value,subject=$('#subjectQ').value;
+ const t=b.dataset.aula,stage=$('#stageQ')?.value,subject=$('#subjectQ')?.value;
  const pool=nuevos.filter(q=>t==='Turín'?['b50','b51','b52'].includes(q.asset):t==='UNESCO'?Boolean(unesco[q.asset]):t==='España'?q.asset.startsWith('ES-'):t==='Mundo'?q.stage==='Atlas'&&!q.asset.startsWith('ES-'):t==='Nuevas'?q.stage==='Audición'&&nuevos.indexOf(q)>=105:t==='Estudio'?!q.hints&&!q.asset&&(!stage||q.stage===stage)&&(!subject||q.era===subject):q.stage===t);
- playClassic(pick(pool,t==="Rincones"?9:5,'au'+Date.now()),{title:t==='Estudio'?(stage||'Aula')+' · '+(ERA[subject]||'Mezcla'):t,back:view.tab==='examen'?'examen':'hoy'});window.scrollTo(0,0);return}
+ playClassic(pick(pool,t==="Rincones"?9:5,'au'+Date.now()),{title:t==='Estudio'?(stage||'Aula')+' · '+(ERA[subject]||'Mezcla'):t,back:view.tab});window.scrollTo(0,0);return}
 const box=b.closest('.mediaQ');if(!box)return;
 if(b.matches('.cropQ,.zoomQ')){if(box.classList.contains('mapQ')){const pop=document.createElement('dialog');pop.className='mapdialog';pop.innerHTML='<button autofocus class="btn">Cerrar</button><div><img alt="Vista ampliada"></div>';pop.querySelector('img').src=box.querySelector('img').src;document.body.append(pop);pop.querySelector('button').onclick=()=>pop.close();pop.onclose=()=>pop.remove();pop.showModal();return}box.querySelector('.zoomQ').textContent=box.classList.toggle('whole')?'Ver detalle':box.classList.contains('cityMode')?'Ver foto completa':'Ver obra completa';return}
 let aud=box.querySelector('audio'),msg=box.querySelector('small');silenceQ();
@@ -15053,25 +15070,26 @@ const GLYPH={
  cazador:'<path d="M-20 -36 V36 M20 -36 V36 M-20 -22 H20 M-20 -4 H20 M-20 14 H20 M-20 32 H20" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'
 };
 const GRADS={fallos:['#dc2a3d','#ef7a1a','#b02a6a'],favs:['#e23b3b','#c04aa0','#f6be1e'],arte:['#e23b3b','#f2b705','#b02a6a'],literatura:['#2654c4','#18a05c','#6a3fc4'],geografia:['#18a05c','#2654c4','#a9c63a'],historia:['#f2b705','#c62f3c','#ef7a1a'],ciencia:['#7b4fd6','#1f9ab8','#c04aa0'],variado:['#ef7a1a','#18a05c','#f6be1e'],examen:['#1597a5','#2654c4','#a9c63a'],reto:['#dc2a3d','#f6be1e','#2654c4','#18a05c'],minuto:['#f6be1e','#e0503a','#ef7a1a'],cazador:['#2654c4','#dc2a3d','#7b4fd6']};
-const gradCss=k=>{const g=GRADS[k]||GRADS.reto;return `linear-gradient(120deg,${g.join(',')})`};
+const gradCss=k=>{const g=["#12667c","#158c8c","#0e7188"];return `linear-gradient(120deg,${g.join(',')})`};
 let UID=0;
 function cover(key,_c,wide){
-  const W=wide?630:320,H=wide?210:180,u=++UID,g=GRADS[key]||GRADS.reto,R=f1(W*.42);
+  const W=wide?630:320,H=wide?210:180,u=++UID,g=["#12667c","#158c8c","#0e7188"],R=f1(W*.42);
   const pts=g.length===4?[[0,0,g[0]],[W,0,g[1]],[0,H,g[2]],[W,H,g[3]]]:[[W*.05,H*.05,g[0]],[W*.95,H,g[1]],[W*.95,H*.05,g[2]]];
   const circ=pts.map(([x,y,c])=>`<circle cx="${f1(x)}" cy="${f1(y)}" r="${R}" fill="${c}"/>`).join('');
-  const gx=wide?W*.8:W/2,gy=H/2,sc=wide?1.2:1;
+  const gx=wide?W*.716:W/2,gy=H/2,sc=wide?1.2:1;
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="lg${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient><filter id="bl${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${f1(W*.09)}"/></filter><filter id="sh${u}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000" flood-opacity=".25"/></filter></defs><rect width="${W}" height="${H}" fill="url(#lg${u})"/><g filter="url(#bl${u})">${circ}</g><g transform="translate(${f1(gx)} ${f1(gy)}) scale(${sc})" filter="url(#sh${u})" opacity=".96">${GLYPH[key]||''}</g></svg>`;
 }
 
 /* ---------- navegación ---------- */
 let view={tab:'hoy'};
 function renderTabs(){
-  const t=[{k:'hoy',name:'Hoy',c:null},...CATS,{k:'fallos',name:'Errores',ic:'✗'},{k:'favs',name:'Favoritas',ic:'♥'}];
-  $('#tabs').innerHTML=t.map(x=>`<button class="tab" role="tab" data-k="${x.k}" aria-selected="${view.tab===x.k}" style="${x.c?'--c:var('+x.c+');--cg:'+gradCss(x.k):x.ic?'--cg:'+gradCss(x.k):''}">${x.c?'<i></i>':x.ic?`<span class="ic">${x.ic}</span>`:''}${x.name}</button>`).join('');
+  const t=[{k:'hoy',name:'Hoy'},{k:'explorar',name:'Explorar'},{k:'repasar',name:'Repasar'}];
+ const current=['fallos','favs'].includes(view.tab)?'repasar':CAT[view.tab]?'explorar':view.tab;
+  $('#tabs').innerHTML=t.map(x=>`<button class="tab" role="tab" data-k="${x.k}" aria-selected="${current===x.k}" style="${x.c?'--c:var('+x.c+');--cg:'+gradCss(x.k):x.ic?'--cg:'+gradCss(x.k):''}">${x.c?'<i></i>':x.ic?`<span class="ic">${x.ic}</span>`:''}${x.name}</button>`).join('');
 }
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)go(b.dataset.k)});
 $('#home').addEventListener('click',()=>go('hoy'));
-function go(tab){stopTimers();view={tab};renderTabs();refreshMeta();({hoy:renderHome,fallos:renderErrors,favs:renderFavs}[tab]||renderCat)(tab);window.scrollTo({top:0})}
+function go(tab){stopTimers();view={tab};renderTabs();refreshMeta();({hoy:renderHome,explorar:renderExplore,repasar:renderReview,fallos:renderErrors,favs:renderFavs}[tab]||renderCat)(tab);window.scrollTo({top:0})}
 
 function fmtDate(){const s=new Date().toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});return s.charAt(0).toUpperCase()+s.slice(1)}
 
@@ -15094,18 +15112,20 @@ function renderHome(){
   $('#app').innerHTML=`
   <section class="hero">
     <div><div class="eyebrow">${fmtDate()}</div><h1>La partida de hoy</h1>
-    <p>Catorce preguntas de nivel Saber y Ganar: dos de arte, literatura, geografía, historia, ciencia, variado y examen, alguna con imagen cuando hay una nueva. España y el mundo, de la Antigüedad al siglo XX.</p></div>
-    <div class="hpills">
-      <button class="hpill" data-go="reto" style="--c:var(--red)"><i></i>${done?'Repetir':'Empezar'} · ${progReto}</button>
-      <button class="hpill" data-go="minuto" style="--c:var(--yel)"><i></i>Minuto rápido</button>
-      <button class="hpill" data-go="cazador" style="--c:var(--blu)"><i></i>Contra el Cazador</button>
-    </div>
+    <p>14 preguntas · 7 categorías</p></div>
+    <div class="hpills"><button class="hpill" data-go="reto">${done?'Jugar otra vez':'Empezar'}　→</button></div>
   </section>
+  <section><div class="sh"><h2>Un reto con pistas</h2></div><button class="claves" data-aula="Tres pistas"><small>CULTURA GENERAL · NIVEL AVANZADO</small><strong>Tres pistas</strong><span>5 preguntas · ${nuevos.filter(x=>x.hints&&S.seen[x.id]).length} de 15 vistas</span><b aria-hidden="true">›</b></button></section>
+  <button class="mas" id="mas">Explorar todos los juegos　→</button>`;
+  $('#mas').onclick=()=>go('explorar');
+  $('[data-go]').onclick=()=>startMode('reto')
+}
+function renderExplore(){
+ $('#app').innerHTML=`
   ${aulaPanel()}
   <section>
     <div class="sh"><h2>Modos de juego</h2><span class="d">Las preguntas de hoy cambian cada medianoche</span></div>
     <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(250px,1fr))">
-      ${modeCard('reto','Reto diario','Catorce preguntas, todas las categorías mezcladas. Tres opciones, una correcta.',done?`<span class="pill ${done.score>=done.total/2?'ok':'ko'}">Hecho · ${done.score}/${done.total}</span>`:'<span class="pill todo">Pendiente</span>',done?'Hoy':reto.length+' preguntas')}
       ${modeCard('minuto','Minuto rápido','Sesenta segundos para acertar todas las que puedas. Sin pistas y sin pausa.',`<span class="pill plain">Récord: ${S.best.minuto||0}</span>`,'60 s')}
       ${modeCard('cazador','Contra el Cazador','Empiezas tres escalones por delante. Si el Cazador te alcanza, pierdes.',`<span class="pill plain">${S.hunter.w} ganadas · ${S.hunter.l} perdidas</span>`,'Duelo')}
     </div>
@@ -15114,7 +15134,14 @@ function renderHome(){
     <div class="sh"><h2>Por categorías</h2><span class="d">Cinco preguntas diarias en cada una</span></div>
     <div class="grid">${CATS.map(catCard).join('')}</div>
   </section>
-  <section class="card">
+  `;
+  $('#app').querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>startMode(b.dataset.go))
+}
+function renderReview(){
+ const st=stats();
+ $('#app').innerHTML=`<section><div class="sh"><h2>Repasar</h2></div>
+ <button class="mas" id="errores">Mis errores　›</button><button class="mas" id="favoritas">Mis favoritas　›</button></section>
+ <section class="card">
     <div class="sh"><h2>Tus números</h2><span class="d">Guardados en este navegador<span id="offl">${OFFLINE_OK?' · Lista para jugar sin conexión':''}</span></span></div>
     <div class="kv">
       <div><b>${st.streak}</b><span>días seguidos jugando</span></div>
@@ -15123,7 +15150,7 @@ function renderHome(){
       <div><b>${S.best.minuto||0}</b><span>récord en el minuto rápido</span></div>
     </div>
   </section>`;
-  $('#app').querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>startMode(b.dataset.go)));
+  $('#errores').onclick=()=>go('fallos');$('#favoritas').onclick=()=>go('favs')
 }
 function modeCard(k,title,txt,pill,when){
   const col={reto:null,minuto:'--yel',cazador:'--blu'}[k];
