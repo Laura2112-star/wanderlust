@@ -76,11 +76,27 @@ ${text}`;
   const fmtD = s => { const [y, m, d] = String(s).split("-").map(Number); return `${d} ${MONTHS[m - 1]}`; };
   const nights = (a, b) => Math.round((new Date(b) - new Date(a)) / 864e5);
   const norm = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  function findByRef(trips, ref){
+  /* same reference. Ida, vuelta y escalas comparten localizador: en transportes se busca también el tramo
+     (mismo recorrido; si no se sabe el recorrido, mismo día). Si no se distingue el tramo, no se toca nada. */
+  const codes = s => (String(s || "").match(/\b[A-Z]{3}\b/g) || []).slice(0, 2).join(">");
+  const isTr = e => !!e && ["vuelo", "tren", "barco"].includes(e.tipo);
+  function findByRef(trips, ref, e){
     const r = norm(ref); if (r.length < 5) return null;
+    const all = [];
     for (const [id, t] of Object.entries(trips)) for (const f of ["stays", "tickets", "excursions"])
-      for (const x of t[f] || []) if (norm(x.ref).includes(r)) return { id, f, x };
-    return null;
+      for (const x of t[f] || []) if (norm(x.ref).includes(r)) all.push({ id, f, x });
+    if (!all.length) return null;
+    if (!isTr(e) || e.accion === "cancelacion") return all[0];
+    const day = String(e.salida || e.inicio || "").slice(0, 10), route = codes(e.titulo);
+    const legs = all.filter(({ x }) => x.kind === e.tipo);
+    const sameDay = ({ x }) => !!day && String(x.dep || "").slice(0, 10) === day;
+    const sameRoute = ({ x }) => codes(x.title) === route;
+    if (route.length === 7 && legs.some(l => codes(l.x.title).length === 7)){
+      const hits = legs.filter(sameRoute);
+      return hits.find(sameDay) || (hits.length === 1 ? hits[0] : null);
+    }
+    const hits = legs.filter(sameDay);
+    return hits.length === 1 ? hits[0] : null;
   }
   function tripFor(trips, date){
     if (!date) return null; const d = new Date(date);
@@ -118,7 +134,7 @@ ${text}`;
   }
   async function apply(e, msgId){
     const trips = S().trips(); const link = `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(S().hint)}#all/${msgId}`;
-    const found = e.referencia ? findByRef(trips, e.referencia) : null;
+    const found = e.referencia ? findByRef(trips, e.referencia, e) : null;
     const note = (id, text) => S().updateTrip(id, t => { t.alerts = [...(t.alerts || []), { id: uid(), level: "info", text }]; });
     if (found && e.accion === "cancelacion"){
       await S().updateTrip(found.id, t => { const it = (t[found.f] || []).find(y => y.id === found.x.id); if (it) it.status = "cancel"; });
